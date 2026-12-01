@@ -1,0 +1,19 @@
+.DS_Store
+__pycache__/
+*.pyc
+.vscode/
+.env
+
+# Ambienti virtuali
+venv/
+
+# FILE DI OUTPUT
+ethicBPMN_report.md
+Corrected_process.bpmn
+report_audit.pdf
+temp.bpmn
+temp_process.bpmn
+Annotated_process.bpmn
+Annotated_process_*.bpmn
+temp_process_*.bpmn
+report_audit_*.pdf

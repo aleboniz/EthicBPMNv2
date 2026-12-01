@@ -1,0 +1,263 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:ethic="http://ethicbpmn.org/schema/1.0/ethic" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Participant_1" name="Fast-food chain" processRef="Process_1" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_1" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_SM" name="Shift Manager">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>NC</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Split</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DSD</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>SRD</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Join</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>TC</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Loop</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>SLA</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CMA</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CSA</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Check</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="NC" name="Needs Collection (NC)">
+      <bpmn:extensionElements>
+        <ethic:taskProfile functionalType="execution" criteriaSpecified="true" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="Split">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="DSD" name="Day Shifts Definition (DSD)">
+      <bpmn:extensionElements>
+        <ethic:taskProfile functionalType="decision" criteriaSpecified="true">
+          <ethic:ethicalPrinciples>
+            <ethic:principle name="Transparency" />
+          </ethic:ethicalPrinciples>
+        </ethic:taskProfile>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="SRD" name="Shift Roles Definition (SRD)">
+      <bpmn:extensionElements>
+        <ethic:taskProfile functionalType="decision" criteriaSpecified="true">
+          <ethic:ethicalPrinciples>
+            <ethic:principle name="Transparency" />
+          </ethic:ethicalPrinciples>
+        </ethic:taskProfile>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="Join">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="TC" name="Team Composition (TC)">
+      <bpmn:extensionElements>
+        <ethic:taskProfile functionalType="decision" criteriaSpecified="true">
+          <ethic:ethicalPrinciples>
+            <ethic:principle name="Equity" />
+          </ethic:ethicalPrinciples>
+        </ethic:taskProfile>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Loop">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:incoming>Flow_14</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="SLA" name="Shift Lead Assignment (SLA)">
+      <bpmn:extensionElements>
+        <ethic:taskProfile functionalType="assignment" criteriaSpecified="true">
+          <ethic:beneficiaries>
+            <ethic:beneficiary role="Employee" />
+          </ethic:beneficiaries>
+          <ethic:ethicalPrinciples>
+            <ethic:principle name="Equity" />
+          </ethic:ethicalPrinciples>
+        </ethic:taskProfile>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="CMA" name="Crew Members Assignment (CMA)">
+      <bpmn:extensionElements>
+        <ethic:taskProfile functionalType="assignment" criteriaSpecified="true">
+          <ethic:beneficiaries>
+            <ethic:beneficiary role="Employee" />
+          </ethic:beneficiaries>
+          <ethic:ethicalPrinciples>
+            <ethic:principle name="Equity" />
+            <ethic:principle name="Privacy" />
+          </ethic:ethicalPrinciples>
+          <ethic:sensitiveData>
+            <ethic:data name="Availability" />
+            <ethic:data name="Disability" />
+          </ethic:sensitiveData>
+        </ethic:taskProfile>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="CSA" name="Cleaning Staff Assignment (CSA)">
+      <bpmn:extensionElements>
+        <ethic:taskProfile functionalType="assignment" criteriaSpecified="true">
+          <ethic:beneficiaries>
+            <ethic:beneficiary role="Employee" />
+          </ethic:beneficiaries>
+          <ethic:ethicalPrinciples>
+            <ethic:principle name="Transparency" />
+          </ethic:ethicalPrinciples>
+        </ethic:taskProfile>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Check" name="Assignment COMPLETED?">
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+      <bpmn:outgoing>Flow_14</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End">
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="NC" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="NC" targetRef="Split" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Split" targetRef="DSD" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Split" targetRef="SRD" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="DSD" targetRef="Join" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="SRD" targetRef="Join" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Join" targetRef="TC" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="TC" targetRef="Loop" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="Loop" targetRef="SLA" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="SLA" targetRef="CMA" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="CMA" targetRef="CSA" />
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="CSA" targetRef="Check" />
+    <bpmn:sequenceFlow id="Flow_13" name="YES" sourceRef="Check" targetRef="End" />
+    <bpmn:sequenceFlow id="Flow_14" name="NO" sourceRef="Check" targetRef="Loop" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape id="Participant_1_di" bpmnElement="Participant_1" isHorizontal="true">
+        <dc:Bounds x="100" y="40" width="1560" height="380" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_SM_di" bpmnElement="Lane_SM" isHorizontal="true">
+        <dc:Bounds x="130" y="40" width="1530" height="380" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="182" y="212" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NC_di" bpmnElement="NC">
+        <dc:Bounds x="250" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Split_di" bpmnElement="Split">
+        <dc:Bounds x="405" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DSD_di" bpmnElement="DSD">
+        <dc:Bounds x="500" y="90" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SRD_di" bpmnElement="SRD">
+        <dc:Bounds x="500" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Join_di" bpmnElement="Join">
+        <dc:Bounds x="645" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TC_di" bpmnElement="TC">
+        <dc:Bounds x="740" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Loop_di" bpmnElement="Loop" isMarkerVisible="true">
+        <dc:Bounds x="895" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SLA_di" bpmnElement="SLA">
+        <dc:Bounds x="990" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CMA_di" bpmnElement="CMA">
+        <dc:Bounds x="1130" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CSA_di" bpmnElement="CSA">
+        <dc:Bounds x="1270" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Check_di" bpmnElement="Check" isMarkerVisible="true">
+        <dc:Bounds x="1425" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End">
+        <dc:Bounds x="1542" y="212" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="218" y="230" />
+        <di:waypoint x="250" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="350" y="230" />
+        <di:waypoint x="405" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="430" y="205" />
+        <di:waypoint x="430" y="130" />
+        <di:waypoint x="500" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4">
+        <di:waypoint x="430" y="255" />
+        <di:waypoint x="430" y="330" />
+        <di:waypoint x="500" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5">
+        <di:waypoint x="600" y="130" />
+        <di:waypoint x="670" y="130" />
+        <di:waypoint x="670" y="205" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
+        <di:waypoint x="600" y="330" />
+        <di:waypoint x="670" y="330" />
+        <di:waypoint x="670" y="255" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7">
+        <di:waypoint x="695" y="230" />
+        <di:waypoint x="740" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8">
+        <di:waypoint x="840" y="230" />
+        <di:waypoint x="895" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9">
+        <di:waypoint x="945" y="230" />
+        <di:waypoint x="990" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10">
+        <di:waypoint x="1090" y="230" />
+        <di:waypoint x="1130" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11">
+        <di:waypoint x="1230" y="230" />
+        <di:waypoint x="1270" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12">
+        <di:waypoint x="1370" y="230" />
+        <di:waypoint x="1425" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13">
+        <di:waypoint x="1475" y="230" />
+        <di:waypoint x="1542" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14">
+        <di:waypoint x="1450" y="255" />
+        <di:waypoint x="1450" y="360" />
+        <di:waypoint x="920" y="360" />
+        <di:waypoint x="920" y="255" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
