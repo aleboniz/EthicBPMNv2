@@ -145,7 +145,7 @@ class BpmnParser:
             parsed_type = next((t for t in FUNCTIONAL_TYPES if t.lower() == raw_type.lower()), None)
             if parsed_type is None:
                 self.warnings.append(f"{elem_id}: functionalType '{raw_type}' non valido, usato 'Execution'.")
-                parsed_type = "Execution"
+                parsed_type = "execution"
 
             parsed_beneficiaries = []
             for b in ethic_tag.findall('ethic:beneficiaries/ethic:beneficiary', self.namespaces):
@@ -175,5 +175,6 @@ class BpmnParser:
                 sensitive_data=parsed_sensitive
             )
         except Exception as e:
+            self.warnings.append(f"{elem_id}: errore nel parsing del profilo etico ({e}).")
             print(f"Errore durante il parsing del profilo etico: {e}")
             return None

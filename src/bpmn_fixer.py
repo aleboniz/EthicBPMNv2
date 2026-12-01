@@ -1,5 +1,7 @@
+# src/bpmn_fixer.py
 import xml.etree.ElementTree as ET
 from src.models import BpmnNode, ATOMIC_TASK_TYPES
+
 
 class BpmnAutoFixer:
     @staticmethod
@@ -21,31 +23,35 @@ class BpmnAutoFixer:
         tree = ET.parse(original_file_path)
         root = tree.getroot()
         namespaces = {'bpmn': 'http://www.omg.org/spec/BPMN/20100524/MODEL'}
+        ethic_ns = '{http://ethicbpmn.org/schema/1.0/ethic}'
+        bpmn_ns = '{http://www.omg.org/spec/BPMN/20100524/MODEL}'
 
         node_dict = {n.id: n for n in nodes}
+        atomic_tags = set(ATOMIC_TASK_TYPES)
 
-        # Analisi XML
+        # Analisi XML (include eventuali task annidati in sottoprocessi, escludendo i sottoprocessi stessi)
         for process in root.findall('bpmn:process', namespaces):
-            for elem in process:
+            for elem in process.iter():
+                if elem.tag not in atomic_tags:
+                    continue
                 node_id = elem.get('id')
                 if node_id in node_dict:
                     node = node_dict[node_id]
-                    if node.profile and node.type_node in ATOMIC_TASK_TYPES:
+                    if node.profile:
                         # Nessuna correzione automatica: vengono salvate le annotazioni confermate dal designer.
                         ext_elem = elem.find('bpmn:extensionElements', namespaces)
                         if ext_elem is None:
-                            ext_elem = ET.Element('{http://www.omg.org/spec/BPMN/20100524/MODEL}extensionElements')
+                            ext_elem = ET.Element(bpmn_ns + 'extensionElements')
                             elem.insert(0, ext_elem)
 
-                        old_profile = ext_elem.find('{http://ethicbpmn.org/schema/1.0/ethic}taskProfile')
+                        old_profile = ext_elem.find(ethic_ns + 'taskProfile')
                         if old_profile is not None:
                             ext_elem.remove(old_profile)
 
                         # Formato del Listing 1 dell'articolo (l'attore e' la lane: non viene duplicato)
-                        ethic_ns = '{http://ethicbpmn.org/schema/1.0/ethic}'
                         new_profile = ET.Element(ethic_ns + 'taskProfile', {
-                            'functionalType': str(node.profile.type or "Execution").lower(),
-                            'criteriaSpecified': str(node.profile.criteria_defined).lower()
+                            'functionalType': str(node.profile.type or "execution").strip().lower(),
+                            'criteriaSpecified': str(bool(node.profile.criteria_defined)).lower()
                         })
 
                         beneficiaries = node.profile.beneficiary
@@ -57,14 +63,16 @@ class BpmnAutoFixer:
                             for b in beneficiaries:
                                 ET.SubElement(group, ethic_ns + 'beneficiary', {'role': b})
 
-                        if node.profile.principles:
+                        principles = [str(pr).strip() for pr in (node.profile.principles or []) if str(pr).strip()]
+                        if principles:
                             group = ET.SubElement(new_profile, ethic_ns + 'ethicalPrinciples')
-                            for pr in node.profile.principles:
+                            for pr in principles:
                                 ET.SubElement(group, ethic_ns + 'principle', {'name': pr})
 
-                        if node.profile.sensitive_data:
+                        sensitive_data = [str(d).strip() for d in (node.profile.sensitive_data or []) if str(d).strip()]
+                        if sensitive_data:
                             group = ET.SubElement(new_profile, ethic_ns + 'sensitiveData')
-                            for d in node.profile.sensitive_data:
+                            for d in sensitive_data:
                                 ET.SubElement(group, ethic_ns + 'data', {'name': d})
 
                         ext_elem.append(new_profile)

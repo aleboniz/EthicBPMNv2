@@ -1,30 +1,38 @@
 # src/ai_assistant.py
-import os
-from dotenv import load_dotenv
-from openai import OpenAI
+# ==============================================================================
+# MODULO AI DI SUPPORTO (COMMENTATO / DISATTIVATO PER DEFAULT)
+# Per attivare l'assistente AI con GroqCloud:
+# 1. Inserisci la tua API key di GroqCloud in OPENAI_API_KEY (nel file .env
+#    o in st.secrets).
+# 2. Decommenta gli import e i blocchi contrassegnati con [ATTIVA AI].
+# Nota: il modulo AI svolge solo funzione di supporto (analisi qualitativa e
+# proposte di reingegnerizzazione) e non altera la verifica deterministica.
+# ==============================================================================
+
+# [ATTIVA AI] import os
+# [ATTIVA AI] from dotenv import load_dotenv
+# [ATTIVA AI] from openai import OpenAI
 from src.models import BpmnNode
-import streamlit as st
+# [ATTIVA AI] import streamlit as st
+
 
 class AIAssistant:
     def __init__(self):
-        load_dotenv(override=True) 
-        
         self.api_key = None
-        try:
-            self.api_key = st.secrets.get("OPENAI_API_KEY")
-        except Exception:
-            pass
-            
-        if not self.api_key:
-            self.api_key = os.getenv("OPENAI_API_KEY")
+        self.client = None
 
-        if self.api_key:
-            self.client = OpenAI(
-                api_key=self.api_key,
-                base_url="https://api.groq.com/openai/v1" 
-            )
-        else:
-            self.client = None
+        # [ATTIVA AI] load_dotenv(override=True)
+        # [ATTIVA AI] try:
+        # [ATTIVA AI]     self.api_key = st.secrets.get("OPENAI_API_KEY")
+        # [ATTIVA AI] except Exception:
+        # [ATTIVA AI]     pass
+        # [ATTIVA AI] if not self.api_key:
+        # [ATTIVA AI]     self.api_key = os.getenv("OPENAI_API_KEY")
+        # [ATTIVA AI] if self.api_key:
+        # [ATTIVA AI]     self.client = OpenAI(
+        # [ATTIVA AI]         api_key=self.api_key,
+        # [ATTIVA AI]         base_url="https://api.groq.com/openai/v1"
+        # [ATTIVA AI]     )
 
     def _get_active_rule_names(self, active_rules: list, lang: str = "ITA") -> str:
         """Traduce gli ID delle regole nei concetti etici corrispondenti per il prompt LLM."""
@@ -55,69 +63,78 @@ class AIAssistant:
 
     def analyze_process_semantics(self, nodes: list[BpmnNode], custom_focus: str = "", active_rules: list = None, lang: str = "ITA") -> str:
         if not self.client:
-            return "OpenAI API Key non trovata. Analisi semantica saltata." if lang == "ITA" else "OpenAI API Key not found. Semantic analysis skipped."
+            return (
+                "Modulo AI disattivato o chiave API GroqCloud non configurata. Aggiungi la chiave e decommenta il modulo AI per abilitarlo."
+                if lang == "ITA"
+                else "AI module disabled or GroqCloud API key not configured. Add the key and uncomment the AI module to enable it."
+            )
 
         node_label = "Nodo" if lang == "ITA" else "Node"
         type_label = "Tipo" if lang == "ITA" else "Type"
-        
+
         process_summary = "Analizza questo processo BPMN per potenziali bias etici:\n" if lang == "ITA" else "Analyze this BPMN process for potential ethical biases:\n"
         for node in nodes:
-            # Estrazione base
             summary_line = f"- {node_label}: {node.name} ({type_label}: {node.type_node})"
-            
-            # Aggiunta dei parametri etici se presenti
             if hasattr(node, 'profile') and node.profile:
                 p = node.profile
                 summary_line += f" -> [Funzione: {p.type}, Attore: {p.actor}, Beneficiari: {p.beneficiary}, Principi: {p.principles}, Sensibili: {p.sensitive_data}, Criteri definiti: {p.criteria_defined}]"
-            
             process_summary += summary_line + "\n"
 
         scope_text = self._get_active_rule_names(active_rules, lang=lang)
 
         if lang == "ITA":
-            active_rules_summary = f"SCOPE DI AUDIT (REGOLE DA CONTROLLARE):\nL'analisi deve limitarsi ESCLUSIVAMENTE a queste tematiche:\n- " + "\n- ".join(scope_text.split(", "))
+            active_rules_summary = "SCOPE DI AUDIT (REGOLE DA CONTROLLARE):\nL'analisi deve limitarsi ESCLUSIVAMENTE a queste tematiche:\n- " + "\n- ".join(scope_text.split(", "))
             focus_instruction = ""
             if custom_focus.strip():
                 focus_instruction = f"\nDIRETTIVA DELL'UTENTE: L'utente ha richiesto di concentrare l'analisi specificamente su questo aspetto: '{custom_focus}'. Assicurati di dare massima priorità a questa tematica nella tua risposta.\n"
 
             prompt = f"""
             Sei un Auditor che analizza i principi etici dei processi aziendali (BPMN).
-            Analizza le caratteristiche, i nomi e i tipi dei seguenti task. 
+            Analizza le caratteristiche, i nomi e i tipi dei seguenti task.
             Ricerca potenziali rischi etici valutando: {active_rules_summary}
             {focus_instruction}
-            
+
             Fornisci un suggerimento breve (max 200 parole).
             {process_summary}
             """
         else:
-            active_rules_summary = f"AUDIT SCOPE (RULES TO CHECK):\nThe analysis must be LIMITED to these topics:\n- " + "\n- ".join(scope_text.split(", "))
+            active_rules_summary = "AUDIT SCOPE (RULES TO CHECK):\nThe analysis must be LIMITED to these topics:\n- " + "\n- ".join(scope_text.split(", "))
             focus_instruction = ""
             if custom_focus.strip():
                 focus_instruction = f"\nUSER DIRECTIVE: The user has requested to focus the analysis specifically on this aspect: '{custom_focus}'. Ensure you give maximum priority to this theme in your response.\n"
 
             prompt = f"""
             You are an Auditor analyzing the ethical principles of business processes (BPMN).
-            Analyze the characteristics, names, and types of the following tasks. 
+            Analyze the characteristics, names, and types of the following tasks.
             Search for potential ethical risks by evaluating: {active_rules_summary}
             {focus_instruction}
             Provide a brief suggestion (max 200 words).
             {process_summary}
             """
 
-        try:
-            response = self.client.chat.completions.create(
-                model="llama-3.1-8b-instant",
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.4
-            )
-            return response.choices[0].message.content.strip()
-        except Exception as e:
-            return f"Errore: {str(e)}" if lang == "ITA" else f"Error: {str(e)}"
+        # [ATTIVA AI] try:
+        # [ATTIVA AI]     response = self.client.chat.completions.create(
+        # [ATTIVA AI]         model="llama-3.1-8b-instant",
+        # [ATTIVA AI]         messages=[{"role": "user", "content": prompt}],
+        # [ATTIVA AI]         temperature=0.4
+        # [ATTIVA AI]     )
+        # [ATTIVA AI]     return response.choices[0].message.content.strip()
+        # [ATTIVA AI] except Exception as e:
+        # [ATTIVA AI]     return f"Errore: {str(e)}" if lang == "ITA" else f"Error: {str(e)}"
+        return (
+            "Modulo AI commentato: decommenta la chiamata API in src/ai_assistant.py per ottenere l'analisi semantica."
+            if lang == "ITA"
+            else "AI module commented out: uncomment the API call in src/ai_assistant.py to run semantic analysis."
+        )
 
     def generate_reengineering_proposals(self, nodes: list, violations: list, custom_focus: str = "", active_rules: list = None, lang: str = "ITA") -> str:
         """Genera una proposta di reingegnerizzazione (modello TO-BE) basata sulle violazioni."""
         if not self.client:
-            return "API LLM non disponibile." if lang == "ITA" else "LLM API not available."
+            return (
+                "Modulo AI disattivato o chiave API GroqCloud non configurata."
+                if lang == "ITA"
+                else "AI module disabled or GroqCloud API key not configured."
+            )
 
         if not violations:
             if lang == "ITA":
@@ -127,15 +144,13 @@ class AIAssistant:
 
         node_label = "Nodo" if lang == "ITA" else "Node"
         type_label = "Tipo" if lang == "ITA" else "Type"
-        
+
         process_summary = "STRUTTURA DEL PROCESSO (AS-IS):\n" if lang == "ITA" else "PROCESS STRUCTURE (AS-IS):\n"
         for node in nodes:
             summary_line = f"- {node_label}: {node.name} ({type_label}: {node.type_node})"
-            
             if hasattr(node, 'profile') and node.profile:
                 p = node.profile
                 summary_line += f" -> [Funzione: {p.type}, Attore: {p.actor}, Beneficiari: {p.beneficiary}, Principi: {p.principles}, Sensibili: {p.sensitive_data}, Criteri definiti: {p.criteria_defined}]"
-                
             process_summary += summary_line + "\n"
 
         violations_summary = "CRITICITÀ RILEVATE DAL RULE ENGINE:\n" if lang == "ITA" else "CRITICALITIES DETECTED BY THE RULE ENGINE:\n"
@@ -148,7 +163,7 @@ class AIAssistant:
         scope_text = self._get_active_rule_names(active_rules, lang=lang)
 
         if lang == "ITA":
-            active_rules_summary = f"SCOPE DI AUDIT (REGOLE DA RISOLVERE):\nLe tue proposte devono coprire ESCLUSIVAMENTE queste tematiche:\n- " + "\n- ".join(scope_text.split(", "))
+            active_rules_summary = "SCOPE DI AUDIT (REGOLE DA RISOLVERE):\nLe tue proposte devono coprire ESCLUSIVAMENTE queste tematiche:\n- " + "\n- ".join(scope_text.split(", "))
             focus_instruction = f"\nDIRETTIVA DELL'UTENTE: Durante la riprogettazione, tieni in altissima considerazione questo focus: '{custom_focus}'.\n" if custom_focus.strip() else ""
 
             prompt = f"""
@@ -163,7 +178,7 @@ class AIAssistant:
             Sii schematico, professionale e usa elenchi puntati. Max 250 parole.
             """
         else:
-            active_rules_summary = f"AUDIT SCOPE (RULES TO RESOLVE):\nYour proposals must EXCLUSIVELY cover these themes:\n- " + "\n- ".join(scope_text.split(", "))
+            active_rules_summary = "AUDIT SCOPE (RULES TO RESOLVE):\nYour proposals must EXCLUSIVELY cover these themes:\n- " + "\n- ".join(scope_text.split(", "))
             focus_instruction = f"\nUSER DIRECTIVE: During redesign, give high consideration to this specific focus: '{custom_focus}'.\n" if custom_focus.strip() else ""
 
             prompt = f"""
@@ -178,12 +193,17 @@ class AIAssistant:
             Be schematic, professional, business-oriented and use bullet points. Max 250 words.
             """
 
-        try:
-            response = self.client.chat.completions.create(
-                model="llama-3.1-8b-instant",
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.4
-            )
-            return response.choices[0].message.content.strip()
-        except Exception as e:
-            return f"Errore: {str(e)}" if lang == "ITA" else f"Error: {str(e)}"
+        # [ATTIVA AI] try:
+        # [ATTIVA AI]     response = self.client.chat.completions.create(
+        # [ATTIVA AI]         model="llama-3.1-8b-instant",
+        # [ATTIVA AI]         messages=[{"role": "user", "content": prompt}],
+        # [ATTIVA AI]         temperature=0.4
+        # [ATTIVA AI]     )
+        # [ATTIVA AI]     return response.choices[0].message.content.strip()
+        # [ATTIVA AI] except Exception as e:
+        # [ATTIVA AI]     return f"Errore: {str(e)}" if lang == "ITA" else f"Error: {str(e)}"
+        return (
+            "Modulo AI commentato: decommenta la chiamata API in src/ai_assistant.py per generare proposte di reingegnerizzazione."
+            if lang == "ITA"
+            else "AI module commented out: uncomment the API call in src/ai_assistant.py to generate re-engineering proposals."
+        )

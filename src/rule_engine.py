@@ -2,8 +2,8 @@
 from src.models import BpmnNode, Violation, RuleLevel, ATOMIC_TASK_TYPES
 
 # Tipi funzionali a cui si applicano le regole (Tabella 3 dell'articolo)
-DAE = ["Decision", "Assignment", "Evaluation"]
-AE = ["Assignment", "Evaluation"]
+DAE = ["decision", "assignment", "evaluation"]
+AE = ["assignment", "evaluation"]
 PRINCIPI_FAIRNESS = ["fairness", "equality", "equity"]
 
 # Priorita' di ogni regola (Tabella 4) e pesi euristici dell'ERI (Sez. 4.3.1): w_C = 3 > w_H = 2 > w_M = 1
@@ -18,40 +18,52 @@ class EthicRuleEngine:
     def __init__(self, nodes: list[BpmnNode]):
         self.nodes = {node.id: node for node in nodes}
         self.violations = []
+        self.active_rules = list(range(1, 7))
+        self.lang = "ITA"
 
     def run_all_rules(self, active_rules=None, lang="ITA") -> list[Violation]:
         """Esegue le regole etiche del framework EthicBPMN filtrate per scope e lingua."""
         self.active_rules = active_rules if active_rules is not None else list(range(1, 7))
-        self.lang = lang # Salviamo la lingua per i messaggi
-        self.violations = [] # Ogni esecuzione riparte da zero
+        self.lang = lang  # Salviamo la lingua per i messaggi
+        self.violations = []  # Ogni esecuzione riparte da zero
 
-        for node_id, node in self.nodes.items():
+        for _, node in self.nodes.items():
             # Le regole valutano solo i task atomici annotati (eventi, gateway e sottoprocessi sono esclusi)
             if not node.profile or node.type_node not in ATOMIC_TASK_TYPES:
                 continue
-            
+
             # LIVELLO 1: REGOLE CRITICHE
-            if 1 in self.active_rules: self._check_rule_1_privacy(node)
-            if 2 in self.active_rules: self._check_rule_2_equita(node)
-            if 3 in self.active_rules: self._check_rule_3_conflitto_interessi(node)
+            if 1 in self.active_rules:
+                self._check_rule_1_privacy(node)
+            if 2 in self.active_rules:
+                self._check_rule_2_equita(node)
+            if 3 in self.active_rules:
+                self._check_rule_3_conflitto_interessi(node)
 
             # LIVELLO 2: REGOLE ALTE
-            if 4 in self.active_rules: self._check_rule_4_responsabilita(node)
-            if 5 in self.active_rules: self._check_rule_5_trasparenza(node)
+            if 4 in self.active_rules:
+                self._check_rule_4_responsabilita(node)
+            if 5 in self.active_rules:
+                self._check_rule_5_trasparenza(node)
 
             # LIVELLO 3: REGOLE MEDIE
-            if 6 in self.active_rules: self._check_rule_6_beneficiari(node)
+            if 6 in self.active_rules:
+                self._check_rule_6_beneficiari(node)
 
         return self.violations
 
     # APPLICABILITA' app(r, t): condizioni dell'antecedente di ogni regola, esclusa quella che viene verificata (Sez. 4.3.1)
     def _is_applicable(self, r_num: int, node: BpmnNode) -> bool:
         p = node.profile
-        tipo = str(p.type).capitalize()
-        if r_num == 1: return bool(p.sensitive_data)
-        if r_num == 2: return tipo in DAE and bool(p.sensitive_data)
-        if r_num in (3, 4, 5): return tipo in DAE
-        if r_num == 6: return tipo in AE
+        tipo = str(p.type).strip().lower()
+        if r_num == 1:
+            return bool(p.sensitive_data)
+        if r_num == 2:
+            return tipo in DAE and bool(p.sensitive_data)
+        if r_num in (3, 4, 5):
+            return tipo in DAE
+        if r_num == 6:
+            return tipo in AE
         return False
 
     def _lista_beneficiari(self, node: BpmnNode) -> list:
@@ -70,16 +82,22 @@ class EthicRuleEngine:
         if self._is_applicable(1, node):
             principi = [x.lower() for x in node.profile.principles]
             if "privacy" not in principi:
-                msg = ("Il task tratta dati sensibili ma il principio Privacy non è considerato nelle sue annotazioni etiche." if self.lang == "ITA" 
-                       else "The task processes sensitive data but Privacy is not among its ethical principles.")
+                msg = (
+                    "Il task tratta dati sensibili ma il principio Privacy non è considerato nelle sue annotazioni etiche."
+                    if self.lang == "ITA"
+                    else "The task processes sensitive data but Privacy is not among its ethical principles."
+                )
                 self._add_violation(1, "Privacy", RuleLevel.ERROR, node.id, msg)
 
     def _check_rule_2_equita(self, node: BpmnNode):
         if self._is_applicable(2, node):
             principi = [x.lower() for x in node.profile.principles]
             if not any(f in principi for f in PRINCIPI_FAIRNESS):
-                msg = ("Un task di decisione/assegnazione/valutazione tratta dati sensibili senza considerare Fairness, Equality o Equity." if self.lang == "ITA" 
-                       else "A decision/assignment/evaluation task processes sensitive data without considering Fairness, Equality or Equity.")
+                msg = (
+                    "Un task di decisione/assegnazione/valutazione tratta dati sensibili senza considerare Fairness, Equality o Equity."
+                    if self.lang == "ITA"
+                    else "A decision/assignment/evaluation task processes sensitive data without considering Fairness, Equality or Equity."
+                )
                 self._add_violation(2, "Fairness", RuleLevel.ERROR, node.id, msg)
 
     def _check_rule_3_conflitto_interessi(self, node: BpmnNode):
@@ -89,42 +107,53 @@ class EthicRuleEngine:
             act = self._normalizza(node.profile.actor)
             lista_ben = [self._normalizza(b) for b in self._lista_beneficiari(node)]
             if act and act in lista_ben:
-                msg = (f"L'attore ({node.profile.actor}) è incluso tra i beneficiari. L'imparzialità è compromessa." if getattr(self, 'lang', 'ITA') == "ITA" 
-                       else f"The actor ({node.profile.actor}) is included among the beneficiaries. Impartiality is compromised.")
+                msg = (
+                    f"L'attore ({node.profile.actor}) è incluso tra i beneficiari. L'imparzialità è compromessa."
+                    if self.lang == "ITA"
+                    else f"The actor ({node.profile.actor}) is included among the beneficiaries. Impartiality is compromised."
+                )
                 self._add_violation(3, "Conflict of Interest", RuleLevel.ERROR, node.id, msg)
 
     # REGOLE ALTE
     def _check_rule_4_responsabilita(self, node: BpmnNode):
         if self._is_applicable(4, node):
             if not (node.profile.actor or "").strip():
-                msg = ("Il task non ha un attore responsabile identificato (lane)." if self.lang == "ITA" 
-                       else "The task has no identified responsible actor (lane).")
+                msg = (
+                    "Il task non ha un attore responsabile identificato (lane)."
+                    if self.lang == "ITA"
+                    else "The task has no identified responsible actor (lane)."
+                )
                 self._add_violation(4, "Accountability", RuleLevel.WARNING, node.id, msg)
 
     def _check_rule_5_trasparenza(self, node: BpmnNode):
         if self._is_applicable(5, node):
             if not node.profile.criteria_defined:
-                msg = ("Punto decisionale opaco: i criteri non sono esplicitati." if self.lang == "ITA" 
-                       else "Opaque decision point: criteria are not explicit.")
+                msg = (
+                    "Punto decisionale opaco: i criteri non sono esplicitati."
+                    if self.lang == "ITA"
+                    else "Opaque decision point: criteria are not explicit."
+                )
                 self._add_violation(5, "Transparency", RuleLevel.WARNING, node.id, msg)
 
     # REGOLE MEDIE
     def _check_rule_6_beneficiari(self, node: BpmnNode):
         if self._is_applicable(6, node):
             if not self._lista_beneficiari(node):
-                msg = ("I beneficiari del task di assegnazione/valutazione non sono identificati." if self.lang == "ITA" 
-                       else "The beneficiaries of this assignment/evaluation task are not identified.")
+                msg = (
+                    "I beneficiari del task di assegnazione/valutazione non sono identificati."
+                    if self.lang == "ITA"
+                    else "The beneficiaries of this assignment/evaluation task are not identified."
+                )
                 self._add_violation(6, "Beneficiary Identification", RuleLevel.SUGGESTION, node.id, msg)
-
 
     def _add_violation(self, r_num: int, r_name: str, level: RuleLevel, target_id: str, msg: str):
         self.violations.append(Violation(
-            rule_number=r_num, 
-            rule_name=r_name, 
-            level=level, 
-            target_node=target_id, 
+            rule_number=r_num,
+            rule_name=r_name,
+            level=level,
+            target_node=target_id,
             message=msg
-            ))
+        ))
 
     def calculate_eps_metrics(self) -> dict:
         r_max = 0
@@ -140,8 +169,9 @@ class EthicRuleEngine:
                     r_max += LEVEL_WEIGHTS[RULE_LEVELS[r_num]]
                     n_applicabili += 1
 
-        # 2. Peso osservato (R_obs): somma dei pesi delle violazioni rilevate V(P)
-        for v in self.violations:
+        # 2. Peso osservato (R_obs): somma dei pesi delle violazioni rilevate V(P) nello scope attivo
+        active_violations = [v for v in self.violations if v.rule_number in active_rules]
+        for v in active_violations:
             r_obs += LEVEL_WEIGHTS[v.level]
 
         # 3. Formule di Normalizzazione ERI e EPS (N/A se nessuna regola e' applicabile)
@@ -156,9 +186,9 @@ class EthicRuleEngine:
             "r_max": r_max, "r_obs": r_obs, "applicabili": n_applicabili,
             "eri": round(eri, 2) if eri is not None else None,
             "eps": round(eps, 2) if eps is not None else None,
-            "rvc": len(self.violations),
-            "rvc_c": sum(1 for v in self.violations if v.level == RuleLevel.ERROR),
-            "rvc_h": sum(1 for v in self.violations if v.level == RuleLevel.WARNING),
-            "rvc_m": sum(1 for v in self.violations if v.level == RuleLevel.SUGGESTION),
+            "rvc": len(active_violations),
+            "rvc_c": sum(1 for v in active_violations if v.level == RuleLevel.ERROR),
+            "rvc_h": sum(1 for v in active_violations if v.level == RuleLevel.WARNING),
+            "rvc_m": sum(1 for v in active_violations if v.level == RuleLevel.SUGGESTION),
             "str": round(str_ratio, 2) if str_ratio is not None else None
         }

@@ -1,7 +1,7 @@
 import streamlit as st
 from src.parser import BpmnParser
 from src.ai_complete import AICompleter
-from src.rule_engine import EthicRuleEngine  
+from src.rule_engine import EthicRuleEngine
 from src.ai_assistant import AIAssistant
 from src.reporterpdf import PDFReportGenerator
 from interface.bpmn_visualizer import visualizza_bpmn_interattivo
@@ -32,6 +32,16 @@ if 'parse_warnings' not in st.session_state:
 TMP_BPMN = f"temp_process_{st.session_state.sid}.bpmn"
 TMP_PDF = f"report_audit_{st.session_state.sid}.pdf"
 TMP_OUT = f"Annotated_process_{st.session_state.sid}.bpmn"
+
+
+def _cleanup_session_files():
+    for path in (TMP_BPMN, TMP_PDF, TMP_OUT):
+        if path and os.path.exists(path):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
 
 translations = {
     'ITA': {
@@ -151,38 +161,38 @@ with st.sidebar:
     uploaded_file = st.file_uploader(T['upload_label'], type="bpmn")
 
     custom_focus = st.text_area(
-        label=T['focus_label'], 
+        label=T['focus_label'],
         placeholder=T['focus_ph'],
         help=T['focus_help']
     )
 
     is_btn_disabled = (st.session_state.stage != 'upload') or (uploaded_file is None)
     process_button = st.button(T['btn_start'], use_container_width=True, disabled=is_btn_disabled)
-    
+
     if st.session_state.stage != 'upload':
         if st.button(T['btn_new'], use_container_width=True):
+            _cleanup_session_files()
             st.session_state.clear()
             st.rerun()
 
-if st.session_state.stage == 'upload' and process_button:
-    if uploaded_file is not None:
-        raw_content = uploaded_file.read()
-        st.session_state.bpmn_xml_raw = raw_content.decode("utf-8")
-        with open(TMP_BPMN, "wb") as f:
-            f.write(raw_content)
-        
-        parser = BpmnParser(TMP_BPMN)
-        nodes = parser.parse()
-        ai_assistant = AIAssistant() 
-        completer = AICompleter(ai_assistant)
-        da_annotare = any(n.profile is None and n.type_node in ATOMIC_TASK_TYPES for n in nodes)
-        completer.complete_missing_profiles(nodes)
+if st.session_state.stage == 'upload' and process_button and uploaded_file is not None:
+    raw_content = uploaded_file.read()
+    st.session_state.bpmn_xml_raw = raw_content.decode("utf-8", errors="replace")
+    with open(TMP_BPMN, "wb") as f:
+        f.write(raw_content)
 
-        st.session_state.parse_warnings = parser.warnings
-        st.session_state.ai_missing = da_annotare and ai_assistant.client is None
-        st.session_state.nodes = nodes
-        st.session_state.stage = 'validation'
-        st.rerun()
+    parser = BpmnParser(TMP_BPMN)
+    nodes = parser.parse()
+    ai_assistant = AIAssistant()
+    completer = AICompleter(ai_assistant)
+    da_annotare = any(n.profile is None and n.type_node in ATOMIC_TASK_TYPES for n in nodes)
+    completer.complete_missing_profiles(nodes)
+
+    st.session_state.parse_warnings = parser.warnings
+    st.session_state.ai_missing = da_annotare and ai_assistant.client is None
+    st.session_state.nodes = nodes
+    st.session_state.stage = 'validation'
+    st.rerun()
 
 elif st.session_state.stage == 'validation':
     st.subheader(T['sub_rev'])
@@ -190,53 +200,86 @@ elif st.session_state.stage == 'validation':
         st.warning(T['ai_missing'])
     for w in st.session_state.parse_warnings:
         st.warning(w)
-    
+
+    default_type = FUNCTIONAL_TYPES[-1] if FUNCTIONAL_TYPES else "execution"
+
     with st.form(key="validation_form"):
         st.markdown(f"### {T['audit_sel']}")
         st.caption(T['audit_cap'])
-        
+
         active_rules = []
         r_cols = st.columns(4)
         for i, (r_id, r_name) in enumerate(T['rules'].items()):
             if r_cols[i % 4].checkbox(r_name, value=True, key=f"chk_rule_{r_id}"):
                 active_rules.append(r_id)
-    
+
         for node in st.session_state.nodes:
-                if hasattr(node, 'profile') and node.profile and node.type_node in ATOMIC_TASK_TYPES:
-                    st.markdown(f"### {T['element']}: `{node.name or node.id}`")
-                    st.caption(f"BPMN Type: {node.type_node}")
-                    
-                    b1, b2 = st.columns(2)
-                    current_type = node.profile.type if node.profile.type in FUNCTIONAL_TYPES else "Execution"
-                    node.profile.type = b1.selectbox(T['node_type'], FUNCTIONAL_TYPES, index=FUNCTIONAL_TYPES.index(current_type), key=f"t_{node.id}")
-                    node.profile.criteria_defined = b2.checkbox(T['node_def'], value=node.profile.criteria_defined, key=f"cd_{node.id}")
+            if hasattr(node, 'profile') and node.profile and node.type_node in ATOMIC_TASK_TYPES:
+                st.markdown(f"### {T['element']}: `{node.name or node.id}`")
+                st.caption(f"BPMN Type: {node.type_node}")
 
-                    d1, d2 = st.columns(2)
-                    node.profile.principles = d1.multiselect(T['node_prin'], ETHICAL_PRINCIPLES, default=[x for x in node.profile.principles if x in ETHICAL_PRINCIPLES], key=f"pr_{node.id}")
-                    sens_text = d2.text_input(T['node_sens'], value=", ".join(node.profile.sensitive_data), key=f"sd_{node.id}")
-                    node.profile.sensitive_data = [x.strip() for x in sens_text.split(",") if x.strip()]
+                b1, b2 = st.columns(2)
+                normalized_type = str(node.profile.type or "").strip().lower()
+                current_type = normalized_type if normalized_type in FUNCTIONAL_TYPES else default_type
+                node.profile.type = b1.selectbox(
+                    T['node_type'],
+                    FUNCTIONAL_TYPES,
+                    index=FUNCTIONAL_TYPES.index(current_type),
+                    format_func=str.capitalize,
+                    key=f"t_{node.id}"
+                )
+                node.profile.criteria_defined = b2.checkbox(
+                    T['node_def'],
+                    value=node.profile.criteria_defined,
+                    key=f"cd_{node.id}"
+                )
 
-                    i1, i2 = st.columns(2)
-                    i1.text_input(T['node_act'], value=node.profile.actor or "", disabled=True, key=f"act_{node.id}") # l'attore e' la lane: si modifica nel diagramma BPMN
-                    ben_text = i2.text_input(T['node_ben'], value=", ".join(node.profile.beneficiary), key=f"ben_{node.id}")
-                    node.profile.beneficiary = [x.strip() for x in ben_text.split(",") if x.strip()]
+                d1, d2 = st.columns(2)
+                current_principles = [str(x).strip().lower() for x in (node.profile.principles or [])]
+                node.profile.principles = d1.multiselect(
+                    T['node_prin'],
+                    ETHICAL_PRINCIPLES,
+                    default=[x for x in current_principles if x in ETHICAL_PRINCIPLES],
+                    format_func=str.capitalize,
+                    key=f"pr_{node.id}"
+                )
+                sens_text = d2.text_input(
+                    T['node_sens'],
+                    value=", ".join(node.profile.sensitive_data),
+                    key=f"sd_{node.id}"
+                )
+                node.profile.sensitive_data = [x.strip() for x in sens_text.split(",") if x.strip()]
 
-                    st.markdown("---")
-        
+                i1, i2 = st.columns(2)
+                i1.text_input(
+                    T['node_act'],
+                    value=node.profile.actor or "",
+                    disabled=True,
+                    key=f"act_{node.id}"
+                )  # l'attore e' la lane: si modifica nel diagramma BPMN
+                ben_text = i2.text_input(
+                    T['node_ben'],
+                    value=", ".join(node.profile.beneficiary),
+                    key=f"ben_{node.id}"
+                )
+                node.profile.beneficiary = [x.strip() for x in ben_text.split(",") if x.strip()]
+
+                st.markdown("---")
+
         submitted = st.form_submit_button(T['btn_audit'], use_container_width=True)
-    
+
     if submitted:
         engine = EthicRuleEngine(st.session_state.nodes)
         ai_assistant = AIAssistant()
         violations = engine.run_all_rules(
-        active_rules=active_rules, 
-        lang=st.session_state.lang 
+            active_rules=active_rules,
+            lang=st.session_state.lang
         )
-        
+
         reengineering = ai_assistant.generate_reengineering_proposals(
-            st.session_state.nodes, 
-            violations, 
-            custom_focus=custom_focus, 
+            st.session_state.nodes,
+            violations,
+            custom_focus=custom_focus,
             active_rules=active_rules,
             lang=st.session_state.lang
         )
@@ -246,8 +289,8 @@ elif st.session_state.stage == 'validation':
             'violations': violations,
             'metrics': engine.calculate_eps_metrics(),
             'ai_feedback': ai_assistant.analyze_process_semantics(
-                st.session_state.nodes, 
-                custom_focus=custom_focus, 
+                st.session_state.nodes,
+                custom_focus=custom_focus,
                 active_rules=active_rules,
                 lang=st.session_state.lang
             ),
@@ -257,7 +300,7 @@ elif st.session_state.stage == 'validation':
         st.rerun()
 
 elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
-    
+
     js_scroll = """
     <script>
         setTimeout(function() {
@@ -275,7 +318,7 @@ elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
     data = st.session_state.analysis_data
     if st.session_state.bpmn_xml_raw:
         with open(TMP_BPMN, "w", encoding="utf-8") as f:
-            f.write(st.session_state.bpmn_xml_raw) 
+            f.write(st.session_state.bpmn_xml_raw)
 
     st.success(T['success'])
     col1, col2, col3 = st.columns(3)
@@ -289,7 +332,7 @@ elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
 
     st.divider()
     visualizza_bpmn_interattivo(st.session_state.bpmn_xml_raw, data['violations'])
-    
+
     st.divider()
     st.subheader(T['viol_detail'])
 
@@ -307,10 +350,10 @@ elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
                 for v in v_list:
                     lvl = v.level.name.upper()
                     style_class = "violation-error" if lvl == "ERROR" else "violation-warning" if lvl == "WARNING" else "violation-suggestion" if lvl == "SUGGESTION" else "violation-info"
-                    
+
                     r_name_translated = T['rules'].get(v.rule_number, v.rule_name)
                     display_name = r_name_translated.split(": ")[-1] if ": " in r_name_translated else r_name_translated
-                    
+
                     st.markdown(f"""
                         <div class="{style_class}">
                             <b>{T['rule_prefix']} {v.rule_number}: {display_name}</b><br>
@@ -332,7 +375,7 @@ elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
         PDFReportGenerator.generate_pdf(data['violations'], data['ai_feedback'], data['metrics'], data['nodes'], reeng_text, TMP_PDF, lang=st.session_state.lang)
         with open(TMP_PDF, "rb") as f:
             st.download_button(T['btn_pdf'], f, "Analisi_Etica_EthicBPMN.pdf", use_container_width=True)
-        
+
         BpmnAutoFixer.generate_fixed_bpmn(TMP_BPMN, data['nodes'], TMP_OUT)
         with open(TMP_OUT, "rb") as f:
             st.download_button(T['btn_bpmn'], f, "Annotated_process.bpmn", use_container_width=True)
@@ -343,5 +386,7 @@ elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
             if node.profile:
                 st.markdown(f"#### {T['element']}: `{node.name or node.id}`")
                 v1, v2 = st.columns(2)
+                type_disp = str(node.profile.type).capitalize() if node.profile.type else "N/A"
+                prin_disp = ", ".join([str(x).capitalize() for x in (node.profile.principles or [])]) or "N/A"
                 v1.write(f"**{T['node_act']}:** {node.profile.actor or 'N/A'} | **{T['node_ben']}:** {', '.join(node.profile.beneficiary) or 'N/A'}")
-                v2.write(f"**{T['node_type']}:** {node.profile.type} | **{T['node_prin']}:** {', '.join(node.profile.principles) or 'N/A'}")
+                v2.write(f"**{T['node_type']}:** {type_disp} | **{T['node_prin']}:** {prin_disp}")

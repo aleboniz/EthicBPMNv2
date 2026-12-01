@@ -1,60 +1,109 @@
-# EthicBPMN
+# EthicBPMNv2
 
-## Descrizione del Progetto
-**EthicBPMN** è un motore di validazione (Rule Engine) scritto in Python per l'analisi basata sui principi etici dei business process. 
-
-Il software prende in input file di processo standard (`.bpmn` in formato XML), se non rispettano EthicBPMN grazie all'Intelligenza Artificiale vengono arricchiti proponendo, per ogni task, le **etichette etiche** `⟨tipo funzionale, beneficiari, principi etici, dati sensibili, criteri⟩`, che il designer rivede e conferma prima dell'analisi. Il sfotware analizza il processo applicando un'architettura di validazione a due livelli:
-
-1. **Hard Compliance (Analisi Deterministica):** Un parser incrocia la topologia del diagramma (i costrutti BPMN) con i parametri etici della matrice EthicBPMN per rilevare violazioni delle 6 regole etiche R1–R6 (Privacy, Equità, Conflitto di interessi, Responsabilità, Trasparenza, Identificazione dei beneficiari), classificate come errori (critiche), avvisi (alte) e suggerimenti (medie). L'attore di un task è la sua lane BPMN.
-2. **Soft Compliance (Analisi Semantica):** Un'integrazione con LLM (Intelligenza Artificiale) analizza il contesto semantico dei nodi per suggerire ulteriori ottimizzazioni. L'LLM non partecipa mai alla valutazione delle regole: suggerisce etichette, spiegazioni e proposte di redesign.
-Il progetto utilizza **Llama-3.1-8b-instant** ospitato sull'infrastruttura di [GroqCloud](https://console.groq.com/), un'architettura hardware che garantisce un'inferenza ad alta velocità e che offre l'utilizzo perfetto per un progetto accademico come questo.
-Le API di Groq sono progettate per essere compatibili al 100% con lo standard di mercato.
-
-Dopo l'analisi la dashboard mostrerà i punteggi relativi all'analisi etica del processo (EPS, ERI, numero di violazioni per priorità e Sensitive Task Ratio; ERI ed EPS sono "N/A" se nessuna regola è applicabile), una rappresentazione grafica del processo con indicazione degli elementi BPMN problematici e un resoconto dell'analisi LLM.
-L'output finale è un **Ethical Audit Report** formattato in PDF e scaricabile direttamente dalla dashboard, contenente i log degli errori classificati e il feedback dell'Intelligenza Artificiale.
-Dalla dashboard è possibile scaricare anche un ulteriore file in formato .bpmn con le etichette etiche confermate, salvate come elementi di estensione standard (`ethic:taskProfile`). Il file non viene corretto automaticamente: le violazioni si risolvono modificando etichette o processo (reingegnerizzazione), eventualmente seguendo i suggerimenti proposti dal software.
-
-NB: i problemi etici non vengono risolti dal software, ma tramite reingegnerizzazione del processo, anche basata sui suggerimenti proposti dal software. Le regole verificano la coerenza e la completezza delle annotazioni, non la conformità etica del processo.
+Versione del prototipo **EthicBPMN** allineata al framework e alla formalizzazione presentati nell'articolo *Ethics-by-Design in Process Modeling for Fair and Responsible Decision-Making* (B. Oliboni, E. Quintarelli, 2026), a partire dal lavoro di tesi magistrale.
 
 ---
 
-## Guida all'Installazione
+## Descrizione del Progetto
 
-Per eseguire questo progetto, è necessario utilizzare un **Ambiente Virtuale Python** per mantenere le librerie isolate, di seguito i passaggi:
+**EthicBPMN** è un prototipo in Python per la modellazione, la verifica e l'analisi etica di processi di business in formato **BPMN** (`.bpmn` / XML).
 
-### 1. Creare l'ambiente virtuale
-Nella cartella del progetto lanciare il comando (valido su Windows, Mac o Linux): python -m venv venv
+Il software estrae i nodi del diagramma (focalizzandosi sulle attività atomiche e ricavando l'attore responsabile dalla *lane* BPMN), associa a ciascun task la tupla delle annotazioni etiche $\langle \text{tipo funzionale}, \text{beneficiari}, \text{principi etici}, \text{dati sensibili}, \text{criteri} \rangle$ — che il progettista rivede e conferma manualmente (*human-in-the-loop*) — ed esegue una verifica deterministica basata su un catalogo di **6 regole formali (R1–R6)**:
 
-### 2. Attivare l'Ambiente Virtuale
-- Su Windows: .\venv\Scripts\activate
-- Su Mac/Linux: source venv/bin/activate
+* **R1 — Privacy** (*ERROR* / Critica): verifica che il trattamento di dati sensibili sia associato al principio *Privacy*.
+* **R2 — Fairness** (*ERROR* / Critica): verifica che attività di decisione, assegnazione o valutazione che trattano dati sensibili considerino almeno un principio di equità (*Fairness*, *Equality*, *Equity*).
+* **R3 — Conflict of Interest** (*ERROR* / Critica): verifica che l'attore responsabile non figuri tra i beneficiari del task.
+* **R4 — Accountability** (*WARNING* / Alta): verifica che sia presente un attore responsabile identificato per il task.
+* **R5 — Transparency** (*WARNING* / Alta): verifica che i criteri alla base del task siano esplicitati.
+* **R6 — Beneficiary Identification** (*SUGGESTION* / Media): verifica che i beneficiari dei task di assegnazione o valutazione siano indicati.
 
-### 3. Installare le dipendenze
+Le regole sono valutate in modo indipendente e deterministico su una rappresentazione astratta del task. Al termine dell'analisi, la dashboard mostra:
+
+* gli indicatori di processo: **EPS** (*Ethical-rule Process Score* $= 1 - \text{ERI}$), **ERI** (*Ethical Risk Index* con pesi `3` per *ERROR*, `2` per *WARNING* e `1` per *SUGGESTION*), **RVC** (*Rule Violation Count*, totale e distinto per priorità) e **STR** (*Sensitive Task Ratio*). Quando non vi sono regole applicabili al processo, `ERI` ed `EPS` risultano `N/A`;
+* la visualizzazione interattiva del processo BPMN con evidenziazione delle criticità rilevate;
+* l'esportazione del **Report PDF** di audit e del file **`.bpmn` annotato** con le etichette salvate in `<bpmn:extensionElements>` (`<ethic:taskProfile>`), senza duplicare l'attore già espresso tramite la *lane* BPMN.
+
+> **Nota metodologica:** il software non applica correzioni automatiche al processo né certifica la conformità etica sostanziale; le regole verificano la coerenza e la completezza delle annotazioni per supportare il progettista nell'analisi e nell'eventuale reingegnerizzazione (*TO-BE*) del processo.
+
+---
+
+## Modulo AI di Supporto (Commentato per Default)
+
+Nell'architettura del framework, un modello linguistico (es. `llama-3.1-8b-instant` su [GroqCloud](https://console.groq.com/)) può essere impiegato esclusivamente come supporto *human-in-the-loop* (suggerimento iniziale delle etichette, spiegazioni contestuali e proposte di reingegnerizzazione), senza mai determinare l'esito della verifica deterministica.
+
+Per garantire l'eseguibilità immediata del prototipo senza richiedere chiavi API o configurazioni esterne, il modulo AI (`src/ai_assistant.py` e `src/ai_complete.py`) è **implementato ma commentato di default** e privo di chiavi API. Per riattivarlo:
+
+1. Inserisci la chiave API di GroqCloud nella variabile d'ambiente / `.env` o in `st.secrets`.
+2. Decommenta i blocchi contrassegnati con `[ATTIVA AI]` in `src/ai_assistant.py` e `src/ai_complete.py`.
+
+---
+
+## Guida all'Installazione e Avvio
+
+È richiesto **Python 3.10+**. Dalla cartella del progetto:
+
+### 1. Crea l'ambiente virtuale
+
+```bash
+python -m venv venv
+```
+
+### 2. Attiva l'ambiente virtuale
+
+* **Windows:**
+  ```powershell
+  .\venv\Scripts\activate
+  ```
+* **macOS / Linux:**
+  ```bash
+  source venv/bin/activate
+  ```
+
+### 3. Installa le dipendenze
+
+```bash
 pip install -r requirements.txt
+```
 
-### 4. Eseguire il software
+### 4. Avvia l'applicazione web (Streamlit)
+
+```bash
 streamlit run app.py
+```
 
-### 5. Formato delle annotazioni
-Le etichette etiche di un task sono salvate nel file BPMN (Listing 1 dell'articolo):
+---
+
+## Formato XML delle Annotazioni (`<ethic:taskProfile>`)
+
+Le annotazioni confermate vengono salvate in `<bpmn:extensionElements>` secondo lo schema del Listing 1 dell'articolo:
 
 ```xml
 <bpmn:userTask id="CMA" name="Crew Members Assignment">
   <bpmn:extensionElements>
     <ethic:taskProfile functionalType="assignment" criteriaSpecified="true">
-      <ethic:beneficiaries><ethic:beneficiary role="Employee"/></ethic:beneficiaries>
-      <ethic:ethicalPrinciples><ethic:principle name="Equity"/><ethic:principle name="Privacy"/></ethic:ethicalPrinciples>
-      <ethic:sensitiveData><ethic:data name="Availability"/><ethic:data name="Disability"/></ethic:sensitiveData>
+      <ethic:beneficiaries>
+        <ethic:beneficiary role="Employee"/>
+      </ethic:beneficiaries>
+      <ethic:ethicalPrinciples>
+        <ethic:principle name="Equity"/>
+        <ethic:principle name="Privacy"/>
+      </ethic:ethicalPrinciples>
+      <ethic:sensitiveData>
+        <ethic:data name="Availability"/>
+        <ethic:data name="Disability"/>
+      </ethic:sensitiveData>
     </ethic:taskProfile>
   </bpmn:extensionElements>
 </bpmn:userTask>
 ```
 
-Nella cartella `data/` ci sono `shift_scheduling_P.bpmn` (processo originale della Sez. 5 dell'articolo) e le due versioni ridisegnate `shift_scheduling_P1.bpmn` e `shift_scheduling_P2.bpmn`.
+---
 
-### 6. Test
-Richiede Python 3.10 o superiore. Dalla cartella del progetto:
+## Esempi e Test
 
+* Nella cartella `data/` sono inclusi i modelli relativi all'esempio della Sezione 5 dell'articolo (`shift_scheduling_P.bpmn` e le varianti ridisegnate `shift_scheduling_P1.bpmn` e `shift_scheduling_P2.bpmn`), oltre ad altri diagrammi `.bpmn` di prova.
+* Per eseguire la suite di test dalla cartella radice del progetto:
+
+```bash
 python -m unittest discover -s tests -t .
-
-I test verificano le regole, l'esempio della Sez. 5 (RVC = 3, ERI ≈ 0.12, EPS ≈ 0.88, STR = 1/7) e le righe della Tabella 9.
+```
