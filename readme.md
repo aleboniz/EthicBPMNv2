@@ -56,7 +56,7 @@ python -m venv venv
   ```
 * **macOS / Linux:**
   ```bash
-  source venv/bin/activate
+  source .venv/bin/activate
   ```
 
 ### 3. Installa le dipendenze
