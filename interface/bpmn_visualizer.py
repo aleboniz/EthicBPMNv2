@@ -6,7 +6,7 @@ def visualizza_bpmn_interattivo(xml_content, violations):
     xml_safe = json.dumps(xml_content)
     
     # Gerarchia pesi per il colore dominante
-    weights = {"ERROR": 4, "WARNING": 3, "INFO": 2, "SUGGESTION": 1, "NONE": 0}
+    weights = {"ERROR": 3, "WARNING": 2, "SUGGESTION": 1, "NONE": 0}
     
     audit_data = {}
     for v in violations:
@@ -38,7 +38,6 @@ def visualizza_bpmn_interattivo(xml_content, violations):
         /* HOVER: Applichiamo i colori a tutti i tipi di forme (rect, polygon, circle) */
         .hover-error.djs-shape .djs-visual rect, .hover-error.djs-shape .djs-visual polygon, .hover-error.djs-shape .djs-visual circle {{ fill: #ffdbdb !important; stroke: #ff0000 !important; stroke-width: 3px !important; }}
         .hover-warning.djs-shape .djs-visual rect, .hover-warning.djs-shape .djs-visual polygon, .hover-warning.djs-shape .djs-visual circle {{ fill: #ffeacc !important; stroke: #ff8000 !important; stroke-width: 3px !important; }}
-        .hover-info.djs-shape .djs-visual rect, .hover-info.djs-shape .djs-visual polygon, .hover-info.djs-shape .djs-visual circle {{ fill: #fff9db !important; stroke: #fab005 !important; stroke-width: 2px !important; }}
         .hover-suggestion.djs-shape .djs-visual rect, .hover-suggestion.djs-shape .djs-visual polygon, .hover-suggestion.djs-shape .djs-visual circle {{ fill: #fdffdb !important; stroke: #d4d400 !important; stroke-width: 2px !important; }}
         .hover-none.djs-shape .djs-visual rect, .hover-none.djs-shape .djs-visual polygon, .hover-none.djs-shape .djs-visual circle {{ fill: #e6ffed !important; stroke: #28a745 !important; stroke-width: 2px !important; }}
 
@@ -50,7 +49,6 @@ def visualizza_bpmn_interattivo(xml_content, violations):
         }}
         .level-ERROR {{ border-left-color: #ff0000; }}
         .level-WARNING {{ border-left-color: #ff8000; }}
-        .level-INFO {{ border-left-color: #fab005; }}
         .level-SUGGESTION {{ border-left-color: #d4d400; }}
         .level-NONE {{ border-left-color: #28a745; }}
     </style>

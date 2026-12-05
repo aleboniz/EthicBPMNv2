@@ -131,9 +131,9 @@ class AIAssistant:
         """Genera una proposta di reingegnerizzazione (modello TO-BE) basata sulle violazioni."""
         if not self.client:
             return (
-                "Modulo AI disattivato o chiave API GroqCloud non configurata."
+                "Modulo AI disattivato o chiave API GroqCloud non configurata. Aggiungi la chiave e decommenta il modulo AI per abilitarlo."
                 if lang == "ITA"
-                else "AI module disabled or GroqCloud API key not configured."
+                else "AI module disabled or GroqCloud API key not configured. Add the key and uncomment the AI module to enable it."
             )
 
         if not violations:

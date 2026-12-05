@@ -33,6 +33,12 @@ TMP_BPMN = f"temp_process_{st.session_state.sid}.bpmn"
 TMP_PDF = f"report_audit_{st.session_state.sid}.pdf"
 TMP_OUT = f"Annotated_process_{st.session_state.sid}.bpmn"
 
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+ESEMPI_ARTICOLO = {
+    "P": ("shift_scheduling_P.bpmn", "RVC = 3 (C/H/M = 1/1/1) · ERI ≈ 0.12 · EPS ≈ 0.88 · STR = 1/7"),
+    "P1": ("shift_scheduling_P1.bpmn", "RVC = 0 · ERI = 0.00 · EPS = 1.00 · STR = 1/7"),
+    "P2": ("shift_scheduling_P2.bpmn", "RVC = 0 · ERI = 0.00 · EPS = 1.00 · STR = 1/7"),
+}
 
 def _cleanup_session_files():
     for path in (TMP_BPMN, TMP_PDF, TMP_OUT):
@@ -50,6 +56,9 @@ translations = {
         'subtitle': "Analisi della conformità ai principi etici per processi BPMN.",
         'sidebar_header': "Configurazione",
         'upload_label': "Carica file .bpmn",
+        'example_label': "Oppure prova con un esempio",
+        'example_none': "— nessuno —",
+        'examples': {"P": "Processo originale", "P1": "Redesign: etichette", "P2": "Redesign: attore"},
         'focus_label': "Focus Analisi (Opzionale)",
         'focus_ph': "Es: Concentrati sul rischio di discriminazione di genere...",
         'focus_help': "Scrivi qui se vuoi che l'IA presti attenzione a un aspetto specifico.",
@@ -67,9 +76,10 @@ translations = {
         'node_prin': "Principi Etici",
         'btn_audit': "Conferma Parametri e Genera Audit",
         'success': "Analisi Completata!",
-        'viol_detail': "Dettaglio Regole Violate",
+        'viol_detail': "Dettaglio RVC",
+        'viol_detail2': "Dettaglio Violazioni delle Regole",
         'no_viol': "Nessuna violazione rilevata. Il processo rispetta i criteri definiti.",
-        'viol_help': "Numero delle violazioni rilevate.",
+        'viol_help': "Conteggio delle violazioni delle regole rilevate.",
         'ai_header': "Analisi dell'Assistente AI",
         'reeng_header': "Proposte di Reingegnerizzazione (Modello TO-BE)",
         'export_header': "Esporta Dati",
@@ -78,9 +88,10 @@ translations = {
         'verify_header': "Verifica Parametri Inseriti",
         'eps_label': "Punteggio EPS",
         'eri_label': "Indice ERI",
+        'str_label': "Rapporto STR",
         'eps_help': "Ethical-rule Process Score = 1 - ERI. Il valore massimo è 1.00. Non è una misura di conformità etica.",
         'eri_help': "Ethical Risk Index: violazioni pesate per priorità (3/2/1) rispetto ai controlli applicabili.",
-        'metrics_cap': "Violazioni per priorità (critiche/alte/medie): {c}/{h}/{m} · Sensitive Task Ratio: {s}",
+        'str_help': "Sensitive Task Ratio: proporzione di task che trattano dati sensibili. Descrive l'esposizione, non è una violazione.",
         'na_note': "Nessuna regola è applicabile a questo processo: ERI ed EPS non sono applicabili (non significa assenza di problemi etici).",
         'ai_missing': "Assistente AI non disponibile: i task sono stati caricati senza suggerimenti. Compila le etichette etiche a mano prima di confermare.",
         'rule_prefix': "Regola",
@@ -95,6 +106,9 @@ translations = {
         'subtitle': "Compliance analysis with ethical principles for BPMN processes.",
         'sidebar_header': "Configuration",
         'upload_label': "Upload .bpmn file",
+        'example_label': "Or try an example",
+        'example_none': "— none —",
+        'examples': {"P": "Original process", "P1": "Redesign: labels", "P2": "Redesign: actor"},
         'focus_label': "Analysis Focus (Optional)",
         'focus_ph': "E.g.: Focus on gender discrimination risk...",
         'focus_help': "Write here if you want the AI to pay attention to a specific aspect.",
@@ -112,9 +126,9 @@ translations = {
         'node_prin': "Ethical Principles",
         'btn_audit': "Confirm Parameters and Generate Audit",
         'success': "Analysis Completed!",
-        'viol_detail': "Violated Rules Detail",
+        'viol_detail': "RVC Detail",
         'no_viol': "No violations detected. The process complies with the criteria.",
-        'viol_help': "Number of detected violations, visible in the panels below.",
+        'viol_help': "Rule Violation Count:Number of detected violations, visible in the panels below.",
         'ai_header': "AI Assistant Analysis",
         'reeng_header': "Re-engineering Proposals (TO-BE Model)",
         'export_header': "Export Data",
@@ -123,9 +137,10 @@ translations = {
         'verify_header': "Verify Inserted Parameters",
         'eps_label': "EPS Score",
         'eri_label': "ERI Index",
+        'str_label': "Ratio STR",
         'eps_help': "Ethical-rule Process Score = 1 - ERI. 1.00 is maximum. It is not a measure of ethical compliance.",
         'eri_help': "Ethical Risk Index: priority-weighted violations (3/2/1) over the applicable checks.",
-        'metrics_cap': "Violations by priority (critical/high/medium): {c}/{h}/{m} · Sensitive Task Ratio: {s}",
+        'str_help': "Sensitive Task Ratio: proportion of tasks that process sensitive data. It describes exposure, it is not a violation.",
         'na_note': "No rule is applicable to this process: ERI and EPS are not applicable (this does not mean the process has no ethical issues).",
         'ai_missing': "AI assistant not available: tasks were loaded without suggestions. Fill in the ethical labels manually before confirming.",
         'rule_prefix': "Rule",
@@ -142,7 +157,6 @@ st.markdown("""
     <style>
         .violation-error { background-color: rgba(255, 75, 75, 0.15); border-left: 5px solid #FF4B4B; padding: 10px; border-radius: 4px; margin-bottom: 10px; }
         .violation-warning { background-color: rgba(255, 140, 0, 0.15); border-left: 5px solid #FF8C00; padding: 10px; border-radius: 4px; margin-bottom: 10px; }
-        .violation-info { background-color: rgba(255, 204, 128, 0.25); border-left: 5px solid #FFCC80; padding: 10px; border-radius: 4px; margin-bottom: 10px; }
         .violation-suggestion { background-color: rgba(255, 255, 0, 0.15); border-left: 5px solid #FFFF00; padding: 10px; border-radius: 4px; margin-bottom: 10px; }
     </style>
 """, unsafe_allow_html=True)
@@ -160,13 +174,19 @@ with st.sidebar:
     st.header(T['sidebar_header'])
     uploaded_file = st.file_uploader(T['upload_label'], type="bpmn")
 
+    example_key = st.selectbox(
+        T['example_label'], ["", "P", "P1", "P2"],
+        format_func=lambda k: T['example_none'] if k == "" else T['examples'][k],
+        disabled=(st.session_state.stage != 'upload')
+    )
+
     custom_focus = st.text_area(
         label=T['focus_label'],
         placeholder=T['focus_ph'],
         help=T['focus_help']
     )
 
-    is_btn_disabled = (st.session_state.stage != 'upload') or (uploaded_file is None)
+    is_btn_disabled = (st.session_state.stage != 'upload') or (uploaded_file is None and not example_key)
     process_button = st.button(T['btn_start'], use_container_width=True, disabled=is_btn_disabled)
 
     if st.session_state.stage != 'upload':
@@ -175,8 +195,16 @@ with st.sidebar:
             st.session_state.clear()
             st.rerun()
 
-if st.session_state.stage == 'upload' and process_button and uploaded_file is not None:
-    raw_content = uploaded_file.read()
+if st.session_state.stage == 'upload' and process_button:
+    if uploaded_file is not None or example_key:
+        if uploaded_file is not None:
+            raw_content = uploaded_file.read()
+            st.session_state.example_key = None
+        else:
+            with open(os.path.join(DATA_DIR, ESEMPI_ARTICOLO[example_key][0]), "rb") as f:
+                raw_content = f.read()
+            st.session_state.example_key = example_key
+
     st.session_state.bpmn_xml_raw = raw_content.decode("utf-8", errors="replace")
     with open(TMP_BPMN, "wb") as f:
         f.write(raw_content)
@@ -208,9 +236,9 @@ elif st.session_state.stage == 'validation':
         st.caption(T['audit_cap'])
 
         active_rules = []
-        r_cols = st.columns(4)
+        r_cols = st.columns(3)
         for i, (r_id, r_name) in enumerate(T['rules'].items()):
-            if r_cols[i % 4].checkbox(r_name, value=True, key=f"chk_rule_{r_id}"):
+            if r_cols[i % 3].checkbox(r_name, value=True, key=f"chk_rule_{r_id}"):
                 active_rules.append(r_id)
 
         for node in st.session_state.nodes:
@@ -321,12 +349,12 @@ elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
             f.write(st.session_state.bpmn_xml_raw)
 
     st.success(T['success'])
-    col1, col2, col3 = st.columns(3)
+    col1, col2, col3, col4 = st.columns(4)
     m = data['metrics']
     col1.metric(T['eps_label'], "N/A" if m['eps'] is None else f"{m['eps']:.2f}", help=T['eps_help'])
     col2.metric(T['eri_label'], "N/A" if m['eri'] is None else f"{m['eri']:.2f}", help=T['eri_help'])
     col3.metric(T['viol_detail'], len(data['violations']), help=T['viol_help'])
-    st.caption(T['metrics_cap'].format(c=m['rvc_c'], h=m['rvc_h'], m=m['rvc_m'], s="N/A" if m['str'] is None else f"{m['str']:.2f}"))
+    col4.metric(T['str_label'], "N/A" if m['str'] is None else f"{m['str']:.2f}", help=T['str_help'])
     if m['eri'] is None:
         st.warning(T['na_note'])
 
@@ -334,7 +362,7 @@ elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
     visualizza_bpmn_interattivo(st.session_state.bpmn_xml_raw, data['violations'])
 
     st.divider()
-    st.subheader(T['viol_detail'])
+    st.subheader(T['viol_detail2'])
 
     v_map = {}
     for v in data['violations']:
@@ -346,20 +374,20 @@ elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
         for t_id, v_list in v_map.items():
             node = next((n for n in data['nodes'] if n.id == t_id), None)
             t_name = node.name if node and node.name else t_id
-            with st.expander(f"{T['element']}: {t_name}"):
-                for v in v_list:
-                    lvl = v.level.name.upper()
-                    style_class = "violation-error" if lvl == "ERROR" else "violation-warning" if lvl == "WARNING" else "violation-suggestion" if lvl == "SUGGESTION" else "violation-info"
-
-                    r_name_translated = T['rules'].get(v.rule_number, v.rule_name)
-                    display_name = r_name_translated.split(": ")[-1] if ": " in r_name_translated else r_name_translated
-
-                    st.markdown(f"""
-                        <div class="{style_class}">
-                            <b>{T['rule_prefix']} {v.rule_number}: {display_name}</b><br>
-                            <small>{v.message}</small>
-                        </div>
-                    """, unsafe_allow_html=True)
+            st.markdown(f"#### {T['element']}: {t_name}")
+            for v in v_list:
+                lvl = v.level.name.upper()
+                style_class = "violation-error" if lvl == "ERROR" else "violation-warning" if lvl == "WARNING" else "violation-suggestion"
+                
+                r_name_translated = T['rules'].get(v.rule_number, v.rule_name)
+                display_name = r_name_translated.split(": ")[-1] if ": " in r_name_translated else r_name_translated
+                
+                st.markdown(f"""
+                    <div class="{style_class}">
+                        <b>{T['rule_prefix']} {v.rule_number}: {display_name}</b><br>
+                        <small>{v.message}</small>
+                    </div>
+                """, unsafe_allow_html=True)
 
     st.divider()
     cl, cr = st.columns([3, 1])
