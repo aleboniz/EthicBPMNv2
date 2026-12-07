@@ -1,19 +1,18 @@
 # src/ai_complete.py
 # ==============================================================================
-# MODULO AI DI COMPLETAMENTO INIZIALE (COMMENTATO / DISATTIVATO PER DEFAULT)
-# Per attivare il suggerimento automatico delle etichette etiche con GroqCloud:
-# 1. Configura la chiave API di GroqCloud in AIAssistant (src/ai_assistant.py).
+# MODULO AI DI COMPLETAMENTO INIZIALE (DISATTIVATO PER DEFAULT)
+# Per attivare il suggerimento automatico dei parametri etici:
+# 1. Configura la chiave API come definito in src/ai_assistant.py.
 # 2. Decommenta i blocchi contrassegnati con [ATTIVA AI].
 # Nota: anche in modalita' AI disattivata, i task atomici privi di profilo
 # ricevono un TaskProfile iniziale con l'attore BPMN per la compilazione
-# manuale da parte del designer (approccio human-in-the-loop, Sez. 6).
+# manuale da parte del designer.
 # ==============================================================================
 
 # [ATTIVA AI] import re
 # [ATTIVA AI] import json
-from src.models import TaskProfile, ATOMIC_TASK_TYPES
 # [ATTIVA AI] from src.models import FUNCTIONAL_TYPES, ETHICAL_PRINCIPLES
-
+from src.models import TaskProfile, ATOMIC_TASK_TYPES
 
 class AICompleter:
     def __init__(self, ai_assistant):

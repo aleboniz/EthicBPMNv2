@@ -10,6 +10,13 @@ from src.models import FUNCTIONAL_TYPES, ETHICAL_PRINCIPLES, ATOMIC_TASK_TYPES
 import os
 import uuid
 
+def is_ai_enabled() -> bool:
+    try:
+        assistant = AIAssistant()
+        return assistant.client is not None
+    except Exception:
+        return False
+
 st.set_page_config(page_title="EthicBPMN Auditor", layout="wide")
 
 if 'lang' not in st.session_state:
@@ -47,7 +54,6 @@ def _cleanup_session_files():
                 os.remove(path)
             except OSError:
                 pass
-
 
 translations = {
     'ITA': {
@@ -180,11 +186,16 @@ with st.sidebar:
         disabled=(st.session_state.stage != 'upload')
     )
 
+    ai_enabled = is_ai_enabled()
+
     custom_focus = st.text_area(
         label=T['focus_label'],
         placeholder=T['focus_ph'],
-        help=T['focus_help']
+        help=T['focus_help'],
+        disabled=not ai_enabled,
     )
+    if not ai_enabled:
+        custom_focus = ""
 
     is_btn_disabled = (st.session_state.stage != 'upload') or (uploaded_file is None and not example_key)
     process_button = st.button(T['btn_start'], use_container_width=True, disabled=is_btn_disabled)
@@ -304,10 +315,12 @@ elif st.session_state.stage == 'validation':
             lang=st.session_state.lang
         )
 
+        active_focus = custom_focus if ai_assistant.client is not None else ""
+
         reengineering = ai_assistant.generate_reengineering_proposals(
             st.session_state.nodes,
             violations,
-            custom_focus=custom_focus,
+            custom_focus=active_focus,
             active_rules=active_rules,
             lang=st.session_state.lang
         )
@@ -318,7 +331,7 @@ elif st.session_state.stage == 'validation':
             'metrics': engine.calculate_eps_metrics(),
             'ai_feedback': ai_assistant.analyze_process_semantics(
                 st.session_state.nodes,
-                custom_focus=custom_focus,
+                custom_focus=active_focus,
                 active_rules=active_rules,
                 lang=st.session_state.lang
             ),
@@ -326,7 +339,7 @@ elif st.session_state.stage == 'validation':
         }
         st.session_state.stage = 'dashboard'
         st.rerun()
-
+        
 elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
 
     js_scroll = """

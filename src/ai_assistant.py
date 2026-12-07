@@ -1,9 +1,8 @@
 # src/ai_assistant.py
 # ==============================================================================
-# MODULO AI DI SUPPORTO (COMMENTATO / DISATTIVATO PER DEFAULT)
+# MODULO AI DI SUPPORTO (DISATTIVATO PER DEFAULT)
 # Per attivare l'assistente AI con GroqCloud:
-# 1. Inserisci la tua API key di GroqCloud in OPENAI_API_KEY (nel file .env
-#    o in st.secrets).
+# 1. Inserisci la tua API key in OPENAI_API_KEY (nel file .env).
 # 2. Decommenta gli import e i blocchi contrassegnati con [ATTIVA AI].
 # Nota: il modulo AI svolge solo funzione di supporto (analisi qualitativa e
 # proposte di reingegnerizzazione) e non altera la verifica deterministica.
@@ -12,8 +11,8 @@
 # [ATTIVA AI] import os
 # [ATTIVA AI] from dotenv import load_dotenv
 # [ATTIVA AI] from openai import OpenAI
-from src.models import BpmnNode
 # [ATTIVA AI] import streamlit as st
+from src.models import BpmnNode
 
 
 class AIAssistant:

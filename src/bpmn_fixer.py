@@ -13,7 +13,7 @@ class BpmnAutoFixer:
         ET.register_namespace('di', 'http://www.omg.org/spec/DD/20100524/DI')
         ET.register_namespace('ethic', 'http://ethicbpmn.org/schema/1.0/ethic')
 
-        # Preserva anche gli altri prefissi dichiarati nel file originale (es. camunda)
+        # Preserva anche gli altri prefissi dichiarati nel file originale
         for _, (prefix, uri) in ET.iterparse(original_file_path, events=('start-ns',)):
             try:
                 ET.register_namespace(prefix, uri)
@@ -29,7 +29,7 @@ class BpmnAutoFixer:
         node_dict = {n.id: n for n in nodes}
         atomic_tags = set(ATOMIC_TASK_TYPES)
 
-        # Analisi XML (include eventuali task annidati in sottoprocessi, escludendo i sottoprocessi stessi)
+        # Analisi XML (include eventuali task annidati in sottoprocessi, escludendo i sottoprocessi)
         for process in root.findall('bpmn:process', namespaces):
             for elem in process.iter():
                 if elem.tag not in atomic_tags:
@@ -48,7 +48,6 @@ class BpmnAutoFixer:
                         if old_profile is not None:
                             ext_elem.remove(old_profile)
 
-                        # Formato del Listing 1 dell'articolo (l'attore e' la lane: non viene duplicato)
                         new_profile = ET.Element(ethic_ns + 'taskProfile', {
                             'functionalType': str(node.profile.type or "execution").strip().lower(),
                             'criteriaSpecified': str(bool(node.profile.criteria_defined)).lower()

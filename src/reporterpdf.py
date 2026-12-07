@@ -16,6 +16,15 @@ class PDFReportGenerator:
                 'title': "EthicBPMN Audit Report",
                 'gen_date': "Report generato il:",
                 'sec_1': "1. Valutazione Sintetica",
+                'kpi_eps': "PUNTEGGIO EPS",
+                'kpi_eri': "INDICE ERI",
+                'kpi_rvc': "VIOLAZIONI (RVC)",
+                'kpi_str': "RAPPORTO STR",
+                'kpi_eps_sub': "Sicurezza / Conformita",
+                'kpi_eri_sub': "Rischio etico medio",
+                'kpi_str_sub': "Task sensibili esposti",
+                'kpi_na_sub': "Non applicabile (N/A)",
+                'kpi_note': "Nota: EPS = 1 - ERI sui task valutabili; RVC indica il totale violazioni (C/H/M: Critiche / Alte / Medie).",
                 'sec_2': "2. Dettaglio Profilazione Task",
                 'sec_3': "3. Analisi Violazioni Rilevate",
                 'sec_4': "4. Parere dell'Assistente AI",
@@ -38,6 +47,15 @@ class PDFReportGenerator:
                 'title': "EthicBPMN Audit Report",
                 'gen_date': "Report generated on:",
                 'sec_1': "1. Summary Assessment",
+                'kpi_eps': "EPS SCORE",
+                'kpi_eri': "ERI INDEX",
+                'kpi_rvc': "VIOLATIONS (RVC)",
+                'kpi_str': "STR RATIO",
+                'kpi_eps_sub': "Safety / Compliance",
+                'kpi_eri_sub': "Mean ethical risk",
+                'kpi_str_sub': "Exposed sensitive tasks",
+                'kpi_na_sub': "Not applicable (N/A)",
+                'kpi_note': "Note: EPS = 1 - ERI over applicable tasks; RVC shows total violations (C/H/M: Critical / High / Medium).",
                 'sec_2': "2. Task Profiling Detail",
                 'sec_3': "3. Detected Violations Analysis",
                 'sec_4': "4. AI Assistant Opinion",
@@ -89,56 +107,110 @@ class PDFReportGenerator:
                 s = s.replace(src_ch, dst_ch)
             return s.encode('latin-1', 'replace').decode('latin-1')
 
+        # Intestazione principale
         pdf.set_fill_color(*PRIMARY_BLUE)
         pdf.rect(0, 0, 210, 40, 'F')
         pdf.set_font("Arial", "B", 22)
         pdf.set_text_color(255, 255, 255)
-        pdf.cell(0, 20, T['title'], ln=True, align='C')
+        pdf.cell(0, 20, clean(T['title']), ln=True, align='C')
         pdf.set_font("Arial", "", 10)
 
         tz_italy = ZoneInfo("Europe/Rome")
         date_str = datetime.now(tz_italy).strftime('%d/%m/%Y %H:%M:%S')
-        pdf.cell(0, 5, f"{T['gen_date']} {date_str}", ln=True, align='C')
+        pdf.cell(0, 5, clean(f"{T['gen_date']} {date_str}"), ln=True, align='C')
         pdf.ln(20)
 
+        # Sezione 1: Valutazione Sintetica (4 Card KPI)
         pdf.set_text_color(*TEXT_DARK)
         pdf.set_font("Arial", "B", 14)
-        pdf.cell(0, 10, T['sec_1'], ln=True)
-
+        pdf.cell(0, 10, clean(T['sec_1']), ln=True)
         pdf.ln(2)
-        rect_w = 190
-        rect_h = 33
-        rect_x = 10
-        y_box = pdf.get_y()
 
-        pdf.set_fill_color(*BG_LIGHT)
-        pdf.set_draw_color(*PRIMARY_BLUE)
-        pdf.rect(rect_x, y_box, rect_w, rect_h, 'FD')
+        margin_x = 10
+        total_w = 190
+        gap = 3.5
+        card_w = (total_w - gap * 3) / 4
+        card_h = 34
+        y_top = pdf.get_y()
 
-        pdf.set_y(y_box + 8)
-        pdf.set_font("Arial", "B", 12)
         num_violations = len(violations) if violations else 0
-        col_w_box = rect_w / 3
+        rvc_c = metrics.get('rvc_c', 0)
+        rvc_h = metrics.get('rvc_h', 0)
+        rvc_m = metrics.get('rvc_m', 0)
 
-        pdf.set_x(rect_x)
-        pdf.cell(col_w_box, 8, f"EPS SCORE: {fmt_metric(metrics.get('eps'))}", align='C')
-        pdf.cell(col_w_box, 8, f"ERI INDEX: {fmt_metric(metrics.get('eri'))}", align='C')
-        pdf.cell(col_w_box, 8, f"{T['violations']}: {num_violations}", align='C', ln=True)
+        eps_val = metrics.get('eps')
+        eri_val = metrics.get('eri')
+        str_val = metrics.get('str')
 
-        pdf.set_font("Arial", "", 9)
-        pdf.set_x(rect_x)
-        pdf.cell(
-            rect_w,
-            6,
-            f"RVC (C/H/M): {metrics.get('rvc_c', 0)}/{metrics.get('rvc_h', 0)}/{metrics.get('rvc_m', 0)}   |   STR: {fmt_metric(metrics.get('str'))}",
-            align='C',
-            ln=True
-        )
+        cards = [
+            {
+                "label": T['kpi_eps'],
+                "value": fmt_metric(eps_val),
+                "sub": T['kpi_na_sub'] if eps_val is None else T['kpi_eps_sub'],
+                "accent": (25, 135, 84) if (isinstance(eps_val, (int, float)) and eps_val >= 0.8) else ((20, 40, 80) if eps_val is not None else (130, 135, 140)),
+            },
+            {
+                "label": T['kpi_eri'],
+                "value": fmt_metric(eri_val),
+                "sub": T['kpi_na_sub'] if eri_val is None else T['kpi_eri_sub'],
+                "accent": (220, 53, 69) if (isinstance(eri_val, (int, float)) and eri_val >= 0.5) else ((218, 165, 32) if (isinstance(eri_val, (int, float)) and eri_val > 0) else ((25, 135, 84) if eri_val == 0 else (130, 135, 140))),
+            },
+            {
+                "label": T['kpi_rvc'],
+                "value": str(num_violations),
+                "sub": f"C/H/M: {rvc_c}/{rvc_h}/{rvc_m}",
+                "accent": (220, 53, 69) if num_violations > 0 else (25, 135, 84),
+            },
+            {
+                "label": T['kpi_str'],
+                "value": fmt_metric(str_val),
+                "sub": T['kpi_na_sub'] if str_val is None else T['kpi_str_sub'],
+                "accent": (218, 165, 32) if (isinstance(str_val, (int, float)) and str_val > 0) else ((20, 40, 80) if str_val is not None else (130, 135, 140)),
+            },
+        ]
 
-        pdf.set_y(y_box + rect_h + 10)
+        for idx, card in enumerate(cards):
+            x = margin_x + idx * (card_w + gap)
+            r, g, b = card["accent"]
 
+            # Sfondo card e bordo
+            pdf.set_fill_color(*BG_LIGHT)
+            pdf.set_draw_color(210, 215, 222)
+            pdf.rect(x, y_top, card_w, card_h, 'FD')
+
+            # Barra colorata superiore
+            pdf.set_fill_color(r, g, b)
+            pdf.rect(x, y_top, card_w, 3, 'F')
+
+            # Etichetta metrica
+            pdf.set_xy(x, y_top + 5)
+            pdf.set_font("Arial", "B", 7.5)
+            pdf.set_text_color(90, 98, 106)
+            pdf.cell(card_w, 4, clean(card["label"]), align='C')
+
+            # Valore principale
+            pdf.set_xy(x, y_top + 11)
+            pdf.set_font("Arial", "B", 15)
+            pdf.set_text_color(r, g, b)
+            pdf.cell(card_w, 9, clean(card["value"]), align='C')
+
+            # Sottotitolo / dettaglio
+            pdf.set_xy(x + 1, y_top + 22)
+            pdf.set_font("Arial", "I", 7.5)
+            pdf.set_text_color(100, 105, 112)
+            pdf.cell(card_w - 2, 5, clean(card["sub"]), align='C')
+
+        pdf.set_y(y_top + card_h + 3)
+        pdf.set_x(margin_x)
+        pdf.set_font("Arial", "I", 8)
+        pdf.set_text_color(100, 105, 112)
+        pdf.multi_cell(total_w, 4, clean(T['kpi_note']))
+        pdf.ln(5)
+
+        # Sezione 2: Dettaglio Profilazione Task
+        pdf.set_text_color(*TEXT_DARK)
         pdf.set_font("Arial", "B", 14)
-        pdf.cell(0, 10, T['sec_2'], ln=True)
+        pdf.cell(0, 10, clean(T['sec_2']), ln=True)
 
         for node in nodes:
             p = node.profile
@@ -178,14 +250,15 @@ class PDFReportGenerator:
                 pdf.line(10, pdf.get_y(), 200, pdf.get_y())
                 pdf.ln(2)
 
+        # Sezione 3: Analisi Violazioni Rilevate
         pdf.ln(5)
         pdf.set_font("Arial", "B", 14)
         pdf.set_text_color(*TEXT_DARK)
-        pdf.cell(0, 10, T['sec_3'], ln=True)
+        pdf.cell(0, 10, clean(T['sec_3']), ln=True)
 
         if not violations:
             pdf.set_font("Arial", "I", 11)
-            pdf.cell(0, 10, T['no_viol'], ln=True)
+            pdf.cell(0, 10, clean(T['no_viol']), ln=True)
         else:
             for v in violations:
                 nome_leggibile = v.target_node
@@ -215,14 +288,16 @@ class PDFReportGenerator:
                 pdf.multi_cell(0, 5, clean(testo_dettaglio), border="L")
                 pdf.ln(3)
 
+        # Sezione 4: Parere dell'Assistente AI
         pdf.ln(5)
         pdf.set_fill_color(240, 240, 240)
         pdf.set_font("Arial", "B", 14)
         pdf.set_text_color(*TEXT_DARK)
-        pdf.cell(0, 10, T['sec_4'], ln=True, fill=True)
+        pdf.cell(0, 10, clean(T['sec_4']), ln=True, fill=True)
         pdf.set_font("Arial", "", 10)
         pdf.multi_cell(0, 6, clean(ai_feedback))
 
+        # Sezione 5: Proposte di Reingegnerizzazione
         pdf.ln(8)
         pdf.set_fill_color(230, 245, 230)
         pdf.set_font("Arial", "B", 14)
