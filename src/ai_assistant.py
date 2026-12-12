@@ -36,7 +36,7 @@ class AIAssistant:
     def _get_active_rule_names(self, active_rules: list, lang: str = "ITA") -> str:
         """Traduce gli ID delle regole nei concetti etici corrispondenti per il prompt LLM."""
         if lang == "ITA":
-            if not active_rules or len(active_rules) == 6:
+            if not active_rules or len(active_rules) == 7:
                 return "Tutti i principi etici del framework (Privacy, Equità, Conflitto di Interessi, Responsabilità, Trasparenza, Identificazione dei Beneficiari)."
             rule_map = {
                 1: "Privacy e Dati Sensibili",
@@ -44,10 +44,11 @@ class AIAssistant:
                 3: "Prevenzione del Conflitto di Interessi",
                 4: "Accountability e Responsabilità",
                 5: "Trasparenza e Spiegabilità",
-                6: "Identificazione dei Beneficiari"
+                6: "Indipendenza Organizzativa",
+                7: "Identificazione dei Beneficiari"
             }
         else:
-            if not active_rules or len(active_rules) == 6:
+            if not active_rules or len(active_rules) == 7:
                 return "All ethical principles of the framework (Privacy, Fairness, Conflict of Interest, Accountability, Transparency, Beneficiary Identification)."
             rule_map = {
                 1: "Privacy and Sensitive Data",
@@ -55,7 +56,8 @@ class AIAssistant:
                 3: "Prevention of Conflict of Interest",
                 4: "Accountability and Responsibility",
                 5: "Transparency and Explainability",
-                6: "Beneficiary Identification"
+                6: "Organizational Independence",
+                7: "Beneficiary Identification"
             }
         selections = [rule_map[r] for r in active_rules if r in rule_map]
         return ", ".join(selections)

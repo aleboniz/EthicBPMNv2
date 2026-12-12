@@ -103,7 +103,7 @@ translations = {
         'rule_prefix': "Regola",
         'rules': {
             1: "R1: Privacy", 2: "R2: Equità", 3: "R3: Conflitto", 4: "R4: Responsabilità",
-            5: "R5: Trasparenza", 6: "R6: Beneficiari"
+            5: "R5: Trasparenza", 6: "R6: Indipendenza", 7: "R7: Beneficiari"
         }
     },
     'ENG': {
@@ -152,7 +152,7 @@ translations = {
         'rule_prefix': "Rule",
         'rules': {
             1: "R1: Privacy", 2: "R2: Fairness", 3: "R3: Conflict", 4: "R4: Accountability",
-            5: "R5: Transparency", 6: "R6: Beneficiaries"
+            5: "R5: Transparency", 6: "R6: Independence", 7: "R7: Beneficiaries"
         }
     }
 }

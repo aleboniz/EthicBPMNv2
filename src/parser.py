@@ -53,6 +53,9 @@ class BpmnParser:
             'bpmn:exclusiveGateway', 'bpmn:parallelGateway', 'bpmn:inclusiveGateway',
             'bpmn:intermediateCatchEvent', 'bpmn:intermediateThrowEvent',
             'bpmn:boundaryEvent', 'bpmn:callActivity'
+            'bpmn:boundaryEvent', 'bpmn:callActivity',
+            'bpmn:subProcess', 'bpmn:manualTask', 'bpmn:scriptTask',
+            'bpmn:eventBasedGateway', 'bpmn:complexGateway'
         ]
 
         for process in root.findall('bpmn:process', self.namespaces):

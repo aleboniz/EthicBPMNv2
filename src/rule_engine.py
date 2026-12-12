@@ -9,8 +9,8 @@ PRINCIPI_FAIRNESS = ["fairness", "equality", "equity"]
 # Priorita' di ogni regola (Tabella 4) e pesi euristici dell'ERI (Sez. 4.3.1): w_C = 3 > w_H = 2 > w_M = 1
 RULE_LEVELS = {
     1: RuleLevel.ERROR, 2: RuleLevel.ERROR, 3: RuleLevel.ERROR,
-    4: RuleLevel.WARNING, 5: RuleLevel.WARNING,
-    6: RuleLevel.SUGGESTION
+    4: RuleLevel.WARNING, 5: RuleLevel.WARNING, 6: RuleLevel.WARNING,
+    7: RuleLevel.SUGGESTION
 }
 LEVEL_WEIGHTS = {RuleLevel.ERROR: 3, RuleLevel.WARNING: 2, RuleLevel.SUGGESTION: 1}
 
@@ -18,12 +18,13 @@ class EthicRuleEngine:
     def __init__(self, nodes: list[BpmnNode]):
         self.nodes = {node.id: node for node in nodes}
         self.violations = []
-        self.active_rules = list(range(1, 7))
+        self._reach = {}
+        self.active_rules = list(range(1, 8))
         self.lang = "ITA"
 
     def run_all_rules(self, active_rules=None, lang="ITA") -> list[Violation]:
         """Esegue le regole etiche del framework EthicBPMN filtrate per scope e lingua."""
-        self.active_rules = active_rules if active_rules is not None else list(range(1, 7))
+        self.active_rules = active_rules if active_rules is not None else list(range(1, 8))
         self.lang = lang  # Salviamo la lingua per i messaggi
         self.violations = []  # Ogni esecuzione riparte da zero
 
@@ -45,10 +46,12 @@ class EthicRuleEngine:
                 self._check_rule_4_responsabilita(node)
             if 5 in self.active_rules:
                 self._check_rule_5_trasparenza(node)
+            if 6 in self.active_rules: 
+                self._check_rule_6_indipendenza(node)
 
             # LIVELLO 3: REGOLE MEDIE
-            if 6 in self.active_rules:
-                self._check_rule_6_beneficiari(node)
+            if 7 in self.active_rules:
+                self._check_rule_7_beneficiari(node)
 
         return self.violations
 
@@ -62,7 +65,9 @@ class EthicRuleEngine:
             return tipo in DAE and bool(p.sensitive_data)
         if r_num in (3, 4, 5):
             return tipo in DAE
-        if r_num == 6:
+        if r_num == 6: 
+            return tipo == "evaluation" and bool(self._antenati_sensibili(node))
+        if r_num == 7:
             return tipo in AE
         return False
 
@@ -72,6 +77,32 @@ class EthicRuleEngine:
             ben = ben.split(',')
         return [str(b).strip() for b in (ben or []) if str(b).strip()]
 
+    # RAGGIUNGIBILITA' NEL CONTROL FLOW (usata dalla R7): segue i flussi di sequenza, anche attraverso gateway ed eventi
+    def _raggiungibili_da(self, start_id: str) -> set:
+        if start_id not in self._reach:
+            visitati = set()
+            da_visitare = list(self.nodes[start_id].outgoing_flows) if start_id in self.nodes else []
+            while da_visitare:
+                corrente = da_visitare.pop()
+                if corrente in visitati:
+                    continue
+                visitati.add(corrente)
+                nodo = self.nodes.get(corrente)
+                if nodo:
+                    da_visitare.extend(nodo.outgoing_flows)
+            self._reach[start_id] = visitati
+        return self._reach[start_id]
+
+    def _antenati_sensibili(self, node: BpmnNode) -> list:
+        """Task u, distinti da node, che trattano dati sensibili e da cui node e' raggiungibile nel control flow."""
+        antenati = []
+        for u in self.nodes.values():
+            if u.id == node.id or not u.profile or u.type_node not in ATOMIC_TASK_TYPES:
+                continue
+            if u.profile.sensitive_data and node.id in self._raggiungibili_da(u.id):
+                antenati.append(u)
+        return antenati
+    
     @staticmethod
     def _normalizza(testo) -> str:
         # "Shift Manager", "ShiftManager" e "shift_manager" devono coincidere
@@ -135,16 +166,36 @@ class EthicRuleEngine:
                 )
                 self._add_violation(5, "Transparency", RuleLevel.WARNING, node.id, msg)
 
-    # REGOLE MEDIE
-    def _check_rule_6_beneficiari(self, node: BpmnNode):
+    def _check_rule_6_indipendenza(self, node: BpmnNode):
         if self._is_applicable(6, node):
+            if not (node.profile.actor or "").strip():
+                return
+            attore = self._normalizza(node.profile.actor)
+            ben_valutazione = {self._normalizza(b) for b in self._lista_beneficiari(node)}
+            coinvolti = []
+            for u in self._antenati_sensibili(node):
+                if not (u.profile.actor or "").strip() or self._normalizza(u.profile.actor) != attore:
+                    continue
+                comuni = [b for b in self._lista_beneficiari(u) if self._normalizza(b) in ben_valutazione]
+                if comuni:
+                    coinvolti.append((u, comuni))
+            if coinvolti:
+                ita = (self.lang == "ITA")
+                dettagli = "; ".join(f"'{u.name}' ({'beneficiari' if ita else 'beneficiaries'}: {', '.join(c)})" for u, c in coinvolti)
+                msg = (f"Il ruolo '{node.profile.actor}' svolge la valutazione dopo aver già gestito dati sensibili sugli stessi beneficiari. Indipendenza organizzativa compromessa." if ita
+                    else f"Role '{node.profile.actor}' performs the evaluation after handling sensitive data for the same beneficiaries. Organizational independence compromised.")
+                self._add_violation(6, "Organizational Independence", RuleLevel.WARNING, node.id, msg)
+
+    # REGOLE MEDIE
+    def _check_rule_7_beneficiari(self, node: BpmnNode):
+        if self._is_applicable(7, node):
             if not self._lista_beneficiari(node):
                 msg = (
                     "I beneficiari del task di assegnazione/valutazione non sono identificati."
                     if self.lang == "ITA"
                     else "The beneficiaries of this assignment/evaluation task are not identified."
                 )
-                self._add_violation(6, "Beneficiary Identification", RuleLevel.SUGGESTION, node.id, msg)
+                self._add_violation(7, "Beneficiary Identification", RuleLevel.SUGGESTION, node.id, msg)
 
     def _add_violation(self, r_num: int, r_name: str, level: RuleLevel, target_id: str, msg: str):
         self.violations.append(Violation(
@@ -159,7 +210,7 @@ class EthicRuleEngine:
         r_max = 0
         r_obs = 0
         n_applicabili = 0
-        active_rules = getattr(self, 'active_rules', list(range(1, 7)))
+        active_rules = getattr(self, 'active_rules', list(range(1, 8)))
         tasks = [n for n in self.nodes.values() if n.profile and n.type_node in ATOMIC_TASK_TYPES]
 
         # 1. Peso massimo applicabile (R_max): somma dei pesi w(r) su tutte le coppie task-regola applicabili A(P)
