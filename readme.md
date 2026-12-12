@@ -56,7 +56,7 @@ python -m venv venv
   ```
 * **macOS / Linux:**
   ```bash
-  source .venv/bin/activate
+  source venv/bin/activate
   ```
 
 ### 3. Installa le dipendenze
@@ -97,13 +97,4 @@ Le annotazioni confermate vengono salvate in `<bpmn:extensionElements>` secondo 
 </bpmn:userTask>
 ```
 
----
 
-## Esempi e Test
-
-* Nella cartella `data/` sono inclusi i modelli relativi all'esempio della Sezione 5 dell'articolo (`shift_scheduling_P.bpmn` e le varianti ridisegnate `shift_scheduling_P1.bpmn` e `shift_scheduling_P2.bpmn`), oltre ad altri diagrammi `.bpmn` di prova.
-* Per eseguire la suite di test dalla cartella radice del progetto:
-
-```bash
-python -m unittest discover -s tests -t .
-```
