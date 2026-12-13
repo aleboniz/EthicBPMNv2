@@ -15,7 +15,7 @@ Il software estrae i nodi del diagramma (focalizzandosi sulle attività atomiche
 * **R3 — Conflict of Interest** (*ERROR* / Critica): verifica che l'attore responsabile non figuri tra i beneficiari del task.
 * **R4 — Accountability** (*WARNING* / Alta): verifica che sia presente un attore responsabile identificato per il task.
 * **R5 — Transparency** (*WARNING* / Alta): verifica che i criteri alla base del task siano esplicitati.
-* **R6 - Organizational Independence** (*WARNING* / Alta): verifica che un task di valutazione non sia svolto dallo stesso ruolo organizzativo che in precedenza, lungo il control flow, ha trattato dati sensibili sugli stessi beneficiari.
+* **R6 - Organizational Independence** (*SUGGESTION* / Media): verifica che un task di valutazione non sia svolto dallo stesso ruolo organizzativo che in precedenza, lungo il control flow, ha trattato dati sensibili sugli stessi beneficiari.
 * **R7 — Beneficiary Identification** (*SUGGESTION* / Media): verifica che i beneficiari dei task di assegnazione o valutazione siano indicati.
 
 Le regole sono valutate in modo indipendente e deterministico su una rappresentazione astratta del task. Al termine dell'analisi, la dashboard mostra:
