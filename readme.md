@@ -1,6 +1,6 @@
 # EthicBPMNv2
 
-Versione del prototipo **EthicBPMN** allineata al framework e alla formalizzazione presentati nell'articolo *Ethics-by-Design in Process Modeling for Fair and Responsible Decision-Making* (B. Oliboni, E. Quintarelli, 2026), a partire dal lavoro di tesi magistrale.
+Versione 2.0 del prototipo **EthicBPMN** allineata al framework e alla formalizzazione presentati nell'articolo *Ethics-by-Design in Process Modeling for Fair and Responsible Decision-Making* (B. Oliboni, E. Quintarelli, 2026), a partire dal lavoro di tesi magistrale (A. Bonizzato, C. Messali).
 
 ---
 
@@ -8,7 +8,7 @@ Versione del prototipo **EthicBPMN** allineata al framework e alla formalizzazio
 
 **EthicBPMN** è un prototipo in Python per la modellazione, la verifica e l'analisi etica di processi di business in formato **BPMN** (`.bpmn` / XML).
 
-Il software estrae i nodi del diagramma (focalizzandosi sulle attività atomiche e ricavando l'attore responsabile dalla *lane* BPMN), associa a ciascun task la tupla delle annotazioni etiche $\langle \text{tipo funzionale}, \text{beneficiari}, \text{principi etici}, \text{dati sensibili}, \text{criteri} \rangle$ — che il progettista rivede e conferma manualmente (*human-in-the-loop*) — ed esegue una verifica deterministica basata su un catalogo di **6 regole formali (R1–R6)**:
+Il software estrae i nodi del diagramma (focalizzandosi sulle attività atomiche e ricavando l'attore responsabile dalla *lane* BPMN), associa a ciascun task la tupla delle annotazioni etiche $\langle \text{tipo funzionale}, \text{beneficiari}, \text{principi etici}, \text{dati sensibili}, \text{criteri} \rangle$ — che il progettista rivede e conferma manualmente (*human-in-the-loop*) — ed esegue una verifica deterministica basata su un catalogo di **7 regole formali (R1–R7)**:
 
 * **R1 — Privacy** (*ERROR* / Critica): verifica che il trattamento di dati sensibili sia associato al principio *Privacy*.
 * **R2 — Fairness** (*ERROR* / Critica): verifica che attività di decisione, assegnazione o valutazione che trattano dati sensibili considerino almeno un principio di equità (*Fairness*, *Equality*, *Equity*).
@@ -102,7 +102,9 @@ Le annotazioni confermate vengono salvate in `<bpmn:extensionElements>` secondo 
 
 La cartella tests/ (in particolare tests/test.py) contiene una suite di unit test basata su unittest pensata per verificare la correttezza tecnica e la coerenza metodologica del prototipo.   
 
-I test implementati verificano che BpmnParser, EthicRuleEngine e il calcolo delle metriche (ERI, EPS, RVC, STR) restino coerenti al variare del codice o dei modelli di esempio. Verificano le regole e i casi limite: testano le condizioni di applicabilità e di violazione delle regole R1–R7 (inclusa l'indipendenza organizzativa sul control flow, la normalizzazione dei ruoli e il supporto bilingue ITA/ENG), l'esclusione di elementi non-task, i casi N/A quando non vi sono regole applicabili e gli invarianti matematici su processi casuali. Infine verificano il round-trip XML e i warning di parsing: controllano che l'esportazione nel formato .bpmn preservi le annotazioni etiche e che i valori non canonici o malformati nell'XML generino avvisi espliciti senza bloccare il parsing.   
+I test implementati verificano che BpmnParser, EthicRuleEngine e il calcolo delle metriche (ERI, EPS, RVC, STR) restino coerenti al variare del codice o dei modelli di esempio. Verificano le regole e i casi limite: testano le condizioni di applicabilità e di violazione delle regole R1–R7, controllando l'allineamento del prototipo con il framework dell'articolo, in particolare sul caso di studio dello "shift scheduling" (Sezione 5), modelli P, P1 e P2.
+
+Infine verificano il round-trip XML e i warning di parsing: controllano che l'esportazione nel formato .bpmn preservi le annotazioni etiche e che i valori non canonici o malformati nell'XML generino avvisi espliciti senza bloccare il parsing.   
 
 ### Come eseguire i test
 
