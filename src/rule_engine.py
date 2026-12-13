@@ -9,7 +9,7 @@ PRINCIPI_FAIRNESS = ["fairness", "equality", "equity"]
 # Priorita' di ogni regola (Tabella 4) e pesi euristici dell'ERI (Sez. 4.3.1): w_C = 3 > w_H = 2 > w_M = 1
 RULE_LEVELS = {
     1: RuleLevel.ERROR, 2: RuleLevel.ERROR, 3: RuleLevel.ERROR,
-    4: RuleLevel.WARNING, 5: RuleLevel.WARNING, 6: RuleLevel.SUGGESTION,
+    4: RuleLevel.WARNING, 5: RuleLevel.WARNING, 6: RuleLevel.WARNING,
     7: RuleLevel.SUGGESTION
 }
 LEVEL_WEIGHTS = {RuleLevel.ERROR: 3, RuleLevel.WARNING: 2, RuleLevel.SUGGESTION: 1}
