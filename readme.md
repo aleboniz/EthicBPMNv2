@@ -98,4 +98,15 @@ Le annotazioni confermate vengono salvate in `<bpmn:extensionElements>` secondo 
 </bpmn:userTask>
 ```
 
+## Test e Validazione
 
+La cartella tests/ (in particolare tests/test.py) contiene una suite di unit test basata su unittest pensata per verificare la correttezza tecnica e la coerenza metodologica del prototipo.   
+
+I test implementati verificano che BpmnParser, EthicRuleEngine e il calcolo delle metriche (ERI, EPS, RVC, STR) restino coerenti al variare del codice o dei modelli di esempio. Verificano le regole e i casi limite: testano le condizioni di applicabilità e di violazione delle regole R1–R7 (inclusa l'indipendenza organizzativa sul control flow, la normalizzazione dei ruoli e il supporto bilingue ITA/ENG), l'esclusione di elementi non-task, i casi N/A quando non vi sono regole applicabili e gli invarianti matematici su processi casuali. Infine verificano il round-trip XML e i warning di parsing: controllano che l'esportazione nel formato .bpmn preservi le annotazioni etiche e che i valori non canonici o malformati nell'XML generino avvisi espliciti senza bloccare il parsing.   
+
+### Come eseguire i test
+
+Con l'ambiente virtuale attivo, posizionarsi nella cartella principale del progetto ed eseguire:
+```bash
+python -m unittest discover -s tests -t .
+```
