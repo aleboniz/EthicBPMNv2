@@ -14,6 +14,7 @@
 # [ATTIVA AI] from src.models import FUNCTIONAL_TYPES, ETHICAL_PRINCIPLES
 from src.models import TaskProfile, ATOMIC_TASK_TYPES
 
+
 class AICompleter:
     def __init__(self, ai_assistant):
         self.client = getattr(ai_assistant, "client", None)
@@ -58,6 +59,8 @@ class AICompleter:
             # [ATTIVA AI] - "ethicalPrinciples": sottoinsieme di Fairness, Equality, Equity, Transparency, Privacy
             # [ATTIVA AI] - "sensitiveData": lista dei dati sensibili trattati dal task, es. gender, age, disability (anche vuota)
             # [ATTIVA AI] - "criteriaSpecified": true solo se i criteri del task sono esplicitati
+            # [ATTIVA AI] - "requiresReview": true se il task richiede una revisione indipendente (regola R8), altrimenti false
+            # [ATTIVA AI] - "reviewTask": ID o nome dell'eventuale task di revisione associato, oppure null
             # [ATTIVA AI] Non inventare informazioni che il contesto non suggerisce.
             # [ATTIVA AI] """
             # [ATTIVA AI]
@@ -85,18 +88,21 @@ class AICompleter:
             # [ATTIVA AI]             if canonical and canonical not in suggested_principles:
             # [ATTIVA AI]                 suggested_principles.append(canonical)
             # [ATTIVA AI]
+            # [ATTIVA AI]         raw_rev_task = data.get("reviewTask")
+            # [ATTIVA AI]         suggested_rev_task = str(raw_rev_task).strip() if raw_rev_task else None
+            # [ATTIVA AI]
             # [ATTIVA AI]         node.profile = TaskProfile(
             # [ATTIVA AI]             type=suggested_type,
             # [ATTIVA AI]             actor=suggested_actor,
             # [ATTIVA AI]             beneficiary=[str(b).strip() for b in data.get("beneficiaries", []) if str(b).strip()],
             # [ATTIVA AI]             principles=suggested_principles,
             # [ATTIVA AI]             sensitive_data=[str(d).strip() for d in data.get("sensitiveData", []) if str(d).strip()],
-            # [ATTIVA AI]             criteria_defined=(data.get("criteriaSpecified") is True)
+            # [ATTIVA AI]             criteria_defined=(data.get("criteriaSpecified") is True),
+            # [ATTIVA AI]             requires_review=(data.get("requiresReview") is True),
+            # [ATTIVA AI]             review_task=suggested_rev_task
             # [ATTIVA AI]         )
             # [ATTIVA AI]     except Exception as e:
             # [ATTIVA AI]         print(f"Errore analisi '{node.name}': {e}")
 
-            # Se l'AI e' disattivata/commentata o non disponibile, il task entra comunque nell'analisi
-            # con profilo iniziale (type="execution") per la revisione/compilazione manuale del designer.
             if node.profile is None:
                 node.profile = TaskProfile(actor=suggested_actor)

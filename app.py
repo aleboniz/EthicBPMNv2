@@ -10,12 +10,14 @@ from src.models import FUNCTIONAL_TYPES, ETHICAL_PRINCIPLES, ATOMIC_TASK_TYPES
 import os
 import uuid
 
+
 def is_ai_enabled() -> bool:
     try:
         assistant = AIAssistant()
         return assistant.client is not None
     except Exception:
         return False
+
 
 st.set_page_config(page_title="EthicBPMN Auditor", layout="wide")
 
@@ -30,7 +32,7 @@ if 'analysis_data' not in st.session_state:
 if 'bpmn_xml_raw' not in st.session_state:
     st.session_state.bpmn_xml_raw = None
 if 'sid' not in st.session_state:
-    st.session_state.sid = uuid.uuid4().hex[:8]  # file temporanei distinti per ogni sessione utente
+    st.session_state.sid = uuid.uuid4().hex[:8]
 if 'ai_missing' not in st.session_state:
     st.session_state.ai_missing = False
 if 'parse_warnings' not in st.session_state:
@@ -47,6 +49,7 @@ ESEMPI_ARTICOLO = {
     "P2": ("shift_scheduling_P2.bpmn", "RVC = 0 · ERI = 0.00 · EPS = 1.00 · STR = 1/7"),
 }
 
+
 def _cleanup_session_files():
     for path in (TMP_BPMN, TMP_PDF, TMP_OUT):
         if path and os.path.exists(path):
@@ -54,6 +57,7 @@ def _cleanup_session_files():
                 os.remove(path)
             except OSError:
                 pass
+
 
 translations = {
     'ITA': {
@@ -80,6 +84,8 @@ translations = {
         'node_act': "Attore (lane BPMN)",
         'node_ben': "Beneficiari / Interessati (separati da virgola)",
         'node_prin': "Principi Etici",
+        'node_req_rev': "Richiede Revisione Indipendente (R8)",
+        'node_rev_task': "Task di Revisione Associato (ID o Nome)",
         'btn_audit': "Conferma Parametri e Genera Audit",
         'success': "Analisi Completata!",
         'viol_detail': "Dettaglio RVC",
@@ -102,8 +108,14 @@ translations = {
         'ai_missing': "Assistente AI non disponibile: i task sono stati caricati senza suggerimenti. Compila le etichette etiche a mano prima di confermare.",
         'rule_prefix': "Regola",
         'rules': {
-            1: "R1: Privacy", 2: "R2: Equità", 3: "R3: Conflitto", 4: "R4: Responsabilità",
-            5: "R5: Trasparenza", 6: "R6: Indipendenza", 7: "R7: Beneficiari"
+            1: "R1: Privacy",
+            2: "R2: Equità",
+            3: "R3: Conflitto",
+            4: "R4: Responsabilità",
+            5: "R5: Trasparenza",
+            6: "R6: Beneficiari",
+            7: "R7: Indipendenza Valutazione",
+            8: "R8: Revisione Indipendente",
         }
     },
     'ENG': {
@@ -130,6 +142,8 @@ translations = {
         'node_act': "Actor (BPMN lane)",
         'node_ben': "Beneficiaries / Stakeholders (comma separated)",
         'node_prin': "Ethical Principles",
+        'node_req_rev': "Requires Independent Review (R8)",
+        'node_rev_task': "Associated Review Task (ID or Name)",
         'btn_audit': "Confirm Parameters and Generate Audit",
         'success': "Analysis Completed!",
         'viol_detail': "RVC Detail",
@@ -151,8 +165,14 @@ translations = {
         'ai_missing': "AI assistant not available: tasks were loaded without suggestions. Fill in the ethical labels manually before confirming.",
         'rule_prefix': "Rule",
         'rules': {
-            1: "R1: Privacy", 2: "R2: Fairness", 3: "R3: Conflict", 4: "R4: Accountability",
-            5: "R5: Transparency", 6: "R6: Independence", 7: "R7: Beneficiaries"
+            1: "R1: Privacy",
+            2: "R2: Fairness",
+            3: "R3: Conflict",
+            4: "R4: Accountability",
+            5: "R5: Transparency",
+            6: "R6: Beneficiaries",
+            7: "R7: Evaluation Independence",
+            8: "R8: Independent Review",
         }
     }
 }
@@ -247,9 +267,9 @@ elif st.session_state.stage == 'validation':
         st.caption(T['audit_cap'])
 
         active_rules = []
-        r_cols = st.columns(3)
+        r_cols = st.columns(4)
         for i, (r_id, r_name) in enumerate(T['rules'].items()):
-            if r_cols[i % 3].checkbox(r_name, value=True, key=f"chk_rule_{r_id}"):
+            if r_cols[i % 4].checkbox(r_name, value=True, key=f"chk_rule_{r_id}"):
                 active_rules.append(r_id)
 
         for node in st.session_state.nodes:
@@ -295,13 +315,26 @@ elif st.session_state.stage == 'validation':
                     value=node.profile.actor or "",
                     disabled=True,
                     key=f"act_{node.id}"
-                )  # l'attore e' la lane: si modifica nel diagramma BPMN
+                )
                 ben_text = i2.text_input(
                     T['node_ben'],
                     value=", ".join(node.profile.beneficiary),
                     key=f"ben_{node.id}"
                 )
                 node.profile.beneficiary = [x.strip() for x in ben_text.split(",") if x.strip()]
+
+                rev1, rev2 = st.columns(2)
+                node.profile.requires_review = rev1.checkbox(
+                    T['node_req_rev'],
+                    value=bool(getattr(node.profile, "requires_review", False)),
+                    key=f"rr_{node.id}"
+                )
+                rev_task_val = rev2.text_input(
+                    T['node_rev_task'],
+                    value=getattr(node.profile, "review_task", None) or "",
+                    key=f"rt_{node.id}"
+                )
+                node.profile.review_task = rev_task_val.strip() or None
 
                 st.markdown("---")
 
@@ -339,7 +372,7 @@ elif st.session_state.stage == 'validation':
         }
         st.session_state.stage = 'dashboard'
         st.rerun()
-        
+
 elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
 
     js_scroll = """
@@ -391,10 +424,10 @@ elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
             for v in v_list:
                 lvl = v.level.name.upper()
                 style_class = "violation-error" if lvl == "ERROR" else "violation-warning" if lvl == "WARNING" else "violation-suggestion"
-                
+
                 r_name_translated = T['rules'].get(v.rule_number, v.rule_name)
                 display_name = r_name_translated.split(": ")[-1] if ": " in r_name_translated else r_name_translated
-                
+
                 st.markdown(f"""
                     <div class="{style_class}">
                         <b>{T['rule_prefix']} {v.rule_number}: {display_name}</b><br>
@@ -426,8 +459,10 @@ elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
         for node in data['nodes']:
             if node.profile:
                 st.markdown(f"#### {T['element']}: `{node.name or node.id}`")
-                v1, v2 = st.columns(2)
+                v1, v2, v3 = st.columns(3)
                 type_disp = str(node.profile.type).capitalize() if node.profile.type else "N/A"
                 prin_disp = ", ".join([str(x).capitalize() for x in (node.profile.principles or [])]) or "N/A"
+                rev_disp = f"{'Yes' if getattr(node.profile, 'requires_review', False) else 'No'} ({getattr(node.profile, 'review_task', None) or 'N/A'})"
                 v1.write(f"**{T['node_act']}:** {node.profile.actor or 'N/A'} | **{T['node_ben']}:** {', '.join(node.profile.beneficiary) or 'N/A'}")
                 v2.write(f"**{T['node_type']}:** {type_disp} | **{T['node_prin']}:** {prin_disp}")
+                v3.write(f"**{T['node_req_rev']}:** {rev_disp}")

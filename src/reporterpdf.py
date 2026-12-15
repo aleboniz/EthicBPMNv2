@@ -37,6 +37,8 @@ class PDFReportGenerator:
                 'prin': "Principi Etici",
                 'sens': "Dati Sensibili",
                 'def': "Criteri Definiti",
+                'req_rev': "Revisione (R8)",
+                'rev_task': "Task Revisione",
                 'no_viol': "Nessuna violazione rilevata.",
                 'elem': "Elemento",
                 'msg': "Messaggio",
@@ -68,6 +70,8 @@ class PDFReportGenerator:
                 'prin': "Ethical Principles",
                 'sens': "Sensitive Data",
                 'def': "Defined Criteria",
+                'req_rev': "Review (R8)",
+                'rev_task': "Review Task",
                 'no_viol': "No violations detected.",
                 'elem': "Element",
                 'msg': "Message",
@@ -173,28 +177,23 @@ class PDFReportGenerator:
             x = margin_x + idx * (card_w + gap)
             r, g, b = card["accent"]
 
-            # Sfondo card e bordo
             pdf.set_fill_color(*BG_LIGHT)
             pdf.set_draw_color(210, 215, 222)
             pdf.rect(x, y_top, card_w, card_h, 'FD')
 
-            # Barra colorata superiore
             pdf.set_fill_color(r, g, b)
             pdf.rect(x, y_top, card_w, 3, 'F')
 
-            # Etichetta metrica
             pdf.set_xy(x, y_top + 5)
             pdf.set_font("Arial", "B", 7.5)
             pdf.set_text_color(90, 98, 106)
             pdf.cell(card_w, 4, clean(card["label"]), align='C')
 
-            # Valore principale
             pdf.set_xy(x, y_top + 11)
             pdf.set_font("Arial", "B", 15)
             pdf.set_text_color(r, g, b)
             pdf.cell(card_w, 9, clean(card["value"]), align='C')
 
-            # Sottotitolo / dettaglio
             pdf.set_xy(x + 1, y_top + 22)
             pdf.set_font("Arial", "I", 7.5)
             pdf.set_text_color(100, 105, 112)
@@ -215,7 +214,7 @@ class PDFReportGenerator:
         for node in nodes:
             p = node.profile
             if p:
-                if pdf.get_y() > 255:
+                if pdf.get_y() > 250:
                     pdf.add_page()
 
                 pdf.set_fill_color(*LIGHT_BLUE)
@@ -232,6 +231,8 @@ class PDFReportGenerator:
                 principles_label = ", ".join([str(x).capitalize() for x in (p.principles or [])]) or "N/A"
                 ben_label = ", ".join(p.beneficiary) or "N/A"
                 sens_label = ", ".join(p.sensitive_data) or "N/A"
+                req_rev_label = T['yes'] if getattr(p, "requires_review", False) else T['no']
+                rev_task_label = getattr(p, "review_task", None) or "N/A"
 
                 pdf.set_x(15)
                 pdf.cell(col_w, 5, clean(f"- {T['type']}: {type_label}"))
@@ -244,6 +245,10 @@ class PDFReportGenerator:
                 pdf.set_x(15)
                 pdf.cell(col_w, 5, clean(f"- {T['prin']}: {principles_label}"))
                 pdf.cell(col_w, 5, clean(f"- {T['sens']}: {sens_label}"), ln=True)
+
+                pdf.set_x(15)
+                pdf.cell(col_w, 5, clean(f"- {T['req_rev']}: {req_rev_label}"))
+                pdf.cell(col_w, 5, clean(f"- {T['rev_task']}: {rev_task_label}"), ln=True)
 
                 pdf.ln(2)
                 pdf.set_draw_color(200, 200, 200)

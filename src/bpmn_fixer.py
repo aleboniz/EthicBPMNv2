@@ -48,10 +48,16 @@ class BpmnAutoFixer:
                         if old_profile is not None:
                             ext_elem.remove(old_profile)
 
-                        new_profile = ET.Element(ethic_ns + 'taskProfile', {
+                        profile_attrs = {
                             'functionalType': str(node.profile.type or "execution").strip().lower(),
-                            'criteriaSpecified': str(bool(node.profile.criteria_defined)).lower()
-                        })
+                            'criteriaSpecified': str(bool(node.profile.criteria_defined)).lower(),
+                            'requiresReview': str(bool(getattr(node.profile, "requires_review", False))).lower(),
+                        }
+                        review_task = (getattr(node.profile, "review_task", None) or "").strip()
+                        if review_task:
+                            profile_attrs['reviewTask'] = review_task
+
+                        new_profile = ET.Element(ethic_ns + 'taskProfile', profile_attrs)
 
                         beneficiaries = node.profile.beneficiary
                         if isinstance(beneficiaries, str):

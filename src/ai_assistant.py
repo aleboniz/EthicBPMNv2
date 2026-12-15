@@ -36,31 +36,55 @@ class AIAssistant:
     def _get_active_rule_names(self, active_rules: list, lang: str = "ITA") -> str:
         """Traduce gli ID delle regole nei concetti etici corrispondenti per il prompt LLM."""
         if lang == "ITA":
-            if not active_rules or len(active_rules) == 7:
-                return "Tutti i principi etici del framework (Privacy, Equità, Conflitto di Interessi, Responsabilità, Trasparenza, Identificazione dei Beneficiari)."
             rule_map = {
                 1: "Privacy e Dati Sensibili",
                 2: "Equità e Antidiscriminazione",
                 3: "Prevenzione del Conflitto di Interessi",
                 4: "Accountability e Responsabilità",
                 5: "Trasparenza e Spiegabilità",
-                6: "Indipendenza Organizzativa",
-                7: "Identificazione dei Beneficiari"
+                6: "Identificazione dei Beneficiari",
+                7: "Indipendenza Organizzativa nella Valutazione",
+                8: "Revisione Indipendente dei Task Critici",
             }
+            if not active_rules or len(active_rules) == len(rule_map):
+                return "Tutti i principi etici del framework (Privacy, Equità, Conflitto di Interessi, Responsabilità, Trasparenza, Identificazione dei Beneficiari, Indipendenza nella Valutazione, Revisione Indipendente)."
         else:
-            if not active_rules or len(active_rules) == 7:
-                return "All ethical principles of the framework (Privacy, Fairness, Conflict of Interest, Accountability, Transparency, Beneficiary Identification)."
             rule_map = {
                 1: "Privacy and Sensitive Data",
                 2: "Fairness and Anti-discrimination",
                 3: "Prevention of Conflict of Interest",
                 4: "Accountability and Responsibility",
                 5: "Transparency and Explainability",
-                6: "Organizational Independence",
-                7: "Beneficiary Identification"
+                6: "Beneficiary Identification",
+                7: "Organizational Independence in Evaluation",
+                8: "Independent Review of Critical Tasks",
             }
+            if not active_rules or len(active_rules) == len(rule_map):
+                return "All ethical principles of the framework (Privacy, Fairness, Conflict of Interest, Accountability, Transparency, Beneficiary Identification, Evaluation Independence, Independent Review)."
         selections = [rule_map[r] for r in active_rules if r in rule_map]
         return ", ".join(selections)
+
+    def _format_node_summary(self, node: BpmnNode, lang: str = "ITA") -> str:
+        node_label = "Nodo" if lang == "ITA" else "Node"
+        type_label = "Tipo" if lang == "ITA" else "Type"
+        summary_line = f"- {node_label}: {node.name} ({type_label}: {node.type_node})"
+        if hasattr(node, 'profile') and node.profile:
+            p = node.profile
+            req_rev = getattr(p, "requires_review", False)
+            rev_task = getattr(p, "review_task", None)
+            if lang == "ITA":
+                summary_line += (
+                    f" -> [Funzione: {p.type}, Attore: {p.actor}, Beneficiari: {p.beneficiary}, "
+                    f"Principi: {p.principles}, Sensibili: {p.sensitive_data}, Criteri definiti: {p.criteria_defined}, "
+                    f"Richiede revisione: {req_rev}, Task revisione: {rev_task}]"
+                )
+            else:
+                summary_line += (
+                    f" -> [Function: {p.type}, Actor: {p.actor}, Beneficiaries: {p.beneficiary}, "
+                    f"Principles: {p.principles}, Sensitive: {p.sensitive_data}, Criteria defined: {p.criteria_defined}, "
+                    f"Requires review: {req_rev}, Review task: {rev_task}]"
+                )
+        return summary_line
 
     def analyze_process_semantics(self, nodes: list[BpmnNode], custom_focus: str = "", active_rules: list = None, lang: str = "ITA") -> str:
         if not self.client:
@@ -70,16 +94,13 @@ class AIAssistant:
                 else "AI module disabled or GroqCloud API key not configured. Add the key and uncomment the AI module to enable it."
             )
 
-        node_label = "Nodo" if lang == "ITA" else "Node"
-        type_label = "Tipo" if lang == "ITA" else "Type"
-
-        process_summary = "Analizza questo processo BPMN per potenziali bias etici:\n" if lang == "ITA" else "Analyze this BPMN process for potential ethical biases:\n"
+        process_summary = (
+            "Analizza questo processo BPMN per potenziali bias etici:\n"
+            if lang == "ITA"
+            else "Analyze this BPMN process for potential ethical biases:\n"
+        )
         for node in nodes:
-            summary_line = f"- {node_label}: {node.name} ({type_label}: {node.type_node})"
-            if hasattr(node, 'profile') and node.profile:
-                p = node.profile
-                summary_line += f" -> [Funzione: {p.type}, Attore: {p.actor}, Beneficiari: {p.beneficiary}, Principi: {p.principles}, Sensibili: {p.sensitive_data}, Criteri definiti: {p.criteria_defined}]"
-            process_summary += summary_line + "\n"
+            process_summary += self._format_node_summary(node, lang=lang) + "\n"
 
         scope_text = self._get_active_rule_names(active_rules, lang=lang)
 
@@ -143,16 +164,9 @@ class AIAssistant:
             else:
                 return "**The process is already optimized!**\nNo structural or parametric violations were detected."
 
-        node_label = "Nodo" if lang == "ITA" else "Node"
-        type_label = "Tipo" if lang == "ITA" else "Type"
-
         process_summary = "STRUTTURA DEL PROCESSO (AS-IS):\n" if lang == "ITA" else "PROCESS STRUCTURE (AS-IS):\n"
         for node in nodes:
-            summary_line = f"- {node_label}: {node.name} ({type_label}: {node.type_node})"
-            if hasattr(node, 'profile') and node.profile:
-                p = node.profile
-                summary_line += f" -> [Funzione: {p.type}, Attore: {p.actor}, Beneficiari: {p.beneficiary}, Principi: {p.principles}, Sensibili: {p.sensitive_data}, Criteri definiti: {p.criteria_defined}]"
-            process_summary += summary_line + "\n"
+            process_summary += self._format_node_summary(node, lang=lang) + "\n"
 
         violations_summary = "CRITICITÀ RILEVATE DAL RULE ENGINE:\n" if lang == "ITA" else "CRITICALITIES DETECTED BY THE RULE ENGINE:\n"
         for v in violations:
