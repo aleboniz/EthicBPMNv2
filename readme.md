@@ -1,8 +1,8 @@
 # EthicBPMNv2
 
 Versione 2.0 del prototipo **EthicBPMN** allineata al framework e alla formalizzazione presentati nell'articolo *Ethics-by-Design in Process Modeling for Fair and Responsible Decision-Making* (B. Oliboni, E. Quintarelli, 2026), a partire dal lavoro di tesi magistrale (A. Bonizzato, C. Messali).
-
 È possibile provare il software direttamente online tramite la web app su Streamlit all'indirizzo [https://ethicbpmnv2.streamlit.app/](https://ethicbpmnv2.streamlit.app/).
+
 ---
 
 ## Descrizione del Progetto
@@ -90,20 +90,6 @@ Il prototipo segue un'architettura modulare a pipeline: il modello BPMN viene le
    * `BpmnAutoFixer` (`src/bpmn_fixer.py`) serializza il modello aggiornato in un nuovo file `.bpmn` preservando le annotazioni etiche in `<bpmn:extensionElements>`.
    * `src/reporterpdf.py` compone il report PDF di audit con sintesi delle metriche e delle violazioni.
 5. **Interfaccia utente (`app.py`):** orchestra l'intero flusso nell'applicazione web Streamlit, gestendo caricamento del file, revisione *human-in-the-loop* dei profili etici, esecuzione dell'analisi, visualizzazione dei risultati e download di `.bpmn` e PDF.
-
-### Ruolo dei principali file
-
-| Modulo / File | Responsabilità principale |
-| :--- | :--- |
-| `app.py` | Entry point Streamlit e coordinamento del flusso *human-in-the-loop* nell'interfaccia. |
-| `src/models.py` | Definizione delle strutture dati di dominio (`BpmnNode`, `TaskProfile`, `RuleLevel`, violazioni). |
-| `src/parser.py` | Parsing del file BPMN/XML, risoluzione delle *lane* e lettura/validazione di `<ethic:taskProfile>`. |
-| `src/rule_engine.py` | Valutazione deterministica delle regole **R1–R8** e calcolo delle metriche (`RVC`, `ERI`, `EPS`, `STR`). |
-| `src/bpmn_visualizer.py` | Rendering grafico del processo BPMN con evidenziazione delle violazioni. |
-| `src/bpmn_fixer.py` | Esportazione del diagramma `.bpmn` aggiornato mantenendo le annotazioni etiche. |
-| `src/reporterpdf.py` | Generazione del report PDF di analisi etica. |
-| `src/ai_assistant.py` / `src/ai_complete.py` | Moduli opzionali (commentati di default) per assistenza e completamento/proposte tramite LLM. |
-| `tests/test.py` | Suite di unit test (`unittest`) su parser, regole, metriche, *round-trip* XML e casi di studio. |
 
 ---
 
