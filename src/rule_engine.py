@@ -1,13 +1,13 @@
 # src/rule_engine.py
 from src.models import BpmnNode, Violation, RuleLevel, ATOMIC_TASK_TYPES
 
-# Tipi funzionali a cui si applicano le regole (Tabelle 3 e 10 dell'articolo)
+# Tipi funzionali a cui si applicano le regole
 DAE = ["decision", "assignment", "evaluation"]
 DA = ["decision", "assignment"]
 AE = ["assignment", "evaluation"]
 PRINCIPI_FAIRNESS = ["fairness", "equality", "equity"]
 
-# Priorita' di ogni regola (Tabelle 4 e 11) e pesi euristici dell'ERI (Sez. 4.3.1): w_C = 3 > w_H = 2 > w_M = 1
+# Priorita' di ogni regola e pesi euristici dell'ERI: w_C = 3 > w_H = 2 > w_M = 1
 RULE_LEVELS = {
     1: RuleLevel.ERROR,
     2: RuleLevel.ERROR,

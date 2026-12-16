@@ -13,7 +13,6 @@ class BpmnAutoFixer:
         ET.register_namespace('di', 'http://www.omg.org/spec/DD/20100524/DI')
         ET.register_namespace('ethic', 'http://ethicbpmn.org/schema/1.0/ethic')
 
-        # Preserva anche gli altri prefissi dichiarati nel file originale
         for _, (prefix, uri) in ET.iterparse(original_file_path, events=('start-ns',)):
             try:
                 ET.register_namespace(prefix, uri)
@@ -29,7 +28,7 @@ class BpmnAutoFixer:
         node_dict = {n.id: n for n in nodes}
         atomic_tags = set(ATOMIC_TASK_TYPES)
 
-        # Analisi XML (include eventuali task annidati in sottoprocessi, escludendo i sottoprocessi)
+        # Analisi XML 
         for process in root.findall('bpmn:process', namespaces):
             for elem in process.iter():
                 if elem.tag not in atomic_tags:
