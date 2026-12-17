@@ -42,17 +42,17 @@ Per garantire l'eseguibilità immediata del prototipo senza richiedere chiavi AP
 
 ---
 
-## Guida all'Installazione e Avvio
+## Installation and setup guide
 
-È richiesto **Python 3.10+**. Dalla cartella del progetto:
+**Python 3.10+** is required. From the project directory:
 
-### 1. Crea l'ambiente virtuale
+### 1. Build the virtual environment
 
 ```bash
 python -m venv venv
 ```
 
-### 2. Attiva l'ambiente virtuale
+### 2. Activate the virtual environment
 
 * **Windows:**
   ```powershell
@@ -63,13 +63,13 @@ python -m venv venv
   source venv/bin/activate
   ```
 
-### 3. Installa le dipendenze
+### 3. Install the dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Avvia l'applicazione web (Streamlit)
+### 4. Run the mobile application (Streamlit)
 
 ```bash
 streamlit run app.py
