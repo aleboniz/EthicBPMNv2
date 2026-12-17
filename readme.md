@@ -6,7 +6,7 @@ The software can be tested directly online via the Streamlit web application at 
 
 ---
 
-## Descrizione del Progetto
+## Project Description
 
 **EthicBPMN** è un prototipo in Python per la modellazione, la verifica e l'analisi etica di processi di business in formato **BPMN** (`.bpmn` / XML).
 
