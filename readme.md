@@ -1,6 +1,6 @@
 # EthicBPMNv2
 
-Version 2.0 of the EthicBPMN prototype, based on the framework and formalization presented in the paper "Ethics-by-Design in Process Modeling for Fair and Responsible Decision-Making" (B. Oliboni, E. Quintarelli, 2026), and building on the work carried out in the Master's thesis by A. Bonizzato and C. Messali.
+Version 2.0 of the EthicBPMN prototype, aligned with the framework and formalization presented in the paper "Ethics-by-Design in Process Modeling for Fair and Responsible Decision-Making" (B. Oliboni, E. Quintarelli, 2026), and building on the work carried out in the Master's thesis by A. Bonizzato and C. Messali.
 
 The software can be tested directly online via the Streamlit web application at [https://ethicbpmnv2.streamlit.app/](https://ethicbpmnv2.streamlit.app/).
 
@@ -25,7 +25,7 @@ The rules are evaluated independently and deterministically on an abstract repre
 
 * process metrics: **EPS** (*Ethical-rule Process Score* $= 1 - \text{ERI}$), **ERI** (*Ethical Risk Index* with weight `3` for *ERROR*, `2` for *WARNING* and `1` for *SUGGESTION*), **RVC** (*Rule Violation Count*, total and distinct for each rule priority) and **STR** (*Sensitive Task Ratio*). When no rules are applicable to the process, `ERI` and `EPS` are set to `N/A`;
 * the interactive visualization of the BPMN process, highlighting the identified critical issues;
-* the export of the audit **PDF Report** and the annotated file **`.bpmn` annotato** with the labels saved into `<bpmn:extensionElements>` (`<ethic:taskProfile>`), without duplicating the actor already specified by the BPMN *lane*.
+* the export of the audit **PDF Report** and the **annotated file `.bpmn`** with the labels saved into `<bpmn:extensionElements>` (`<ethic:taskProfile>`), without duplicating the actor already specified by the BPMN *lane*.
 
 > **Methodological note:** the software does not automatically apply corrections to the process, nor does it certify substantive ethical compliance; the rules verify the consistency and completeness of the annotations to support the designer in the analysis and possible reengineering (*TO-BE*) of the process.
 
