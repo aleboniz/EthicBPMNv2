@@ -448,9 +448,13 @@ elif st.session_state.stage == 'dashboard' and st.session_state.analysis_data:
         st.subheader(T['export_header'])
         reeng_text = data.get('reengineering', "N/A")
         PDFReportGenerator.generate_pdf(data['violations'], data['ai_feedback'], data['metrics'], data['nodes'], reeng_text, TMP_PDF, lang=st.session_state.lang)
+        pdf_filename = ("Ethical_Audit_Report_EthicBPMN.pdf"
+            if st.session_state.lang == "ENG"
+            else "Analisi_Etica_EthicBPMN.pdf"
+        )
         with open(TMP_PDF, "rb") as f:
-            st.download_button(T['btn_pdf'], f, "Analisi_Etica_EthicBPMN.pdf", use_container_width=True)
-
+            st.download_button(T['btn_pdf'], f, pdf_filename, use_container_width=True)
+            
         BpmnAutoFixer.generate_fixed_bpmn(TMP_BPMN, data['nodes'], TMP_OUT)
         with open(TMP_OUT, "rb") as f:
             st.download_button(T['btn_bpmn'], f, "Annotated_process.bpmn", use_container_width=True)
