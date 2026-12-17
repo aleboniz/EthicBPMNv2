@@ -96,7 +96,7 @@ The prototype follows a modular pipeline architecture: the BPMN model is read, t
 
 ## Annotation XML Template (`<ethic:taskProfile>`)
 
-The accepted annotations are stored in `<bpmn:extensionElements>` according to the schema shown in the paper in Listing 1:
+The confirmed annotations are stored in `<bpmn:extensionElements>` according to the schema shown in Listing 1 of the paper:
 
 ```xml
 <bpmn:userTask id="CMA" name="Crew Members Assignment">
