@@ -10,7 +10,7 @@ The software can be tested directly online via the Streamlit web application at 
 
 **EthicBPMN** is a Python-based prototype for modeling, verifying, and performing ethical analysis of **BPMN** business processes  (`.bpmn` / XML).
 
-Il software estrae i nodi del diagramma (focalizzandosi sulle attività atomiche e ricavando l'attore responsabile dalla *lane* BPMN), associa a ciascun task la tupla delle annotazioni etiche $\langle \text{tipo funzionale}, \text{beneficiari}, \text{principi etici}, \text{dati sensibili}, \text{criteri} \rangle$ — che il progettista rivede e conferma manualmente (*human-in-the-loop*) — ed esegue una verifica deterministica basata su un catalogo di **8 regole formali (R1–R8)**:
+The software extracts the nodes of the diagram, focusing on atomic activities and deriving the responsible actor from the BPMN lane. It then associates each task with a tuple of ethical annotations, $\langle \text{functional type}, \text{beneficiaries}, \text{ethical principles}, \text{sensitive data}, \text{criteria} \rangle$, which is reviewed and manually confirmed by the designer in a human-in-the-loop process. Finally, it performs a deterministic verification based on a catalog of **8 formal rules (R1–R8)**:
 
 * **R1 — Privacy** (*ERROR* / Critica): verifica che il trattamento di dati sensibili sia associato al principio *Privacy*.
 * **R2 — Fairness** (*ERROR* / Critica): verifica che attività di decisione, assegnazione o valutazione che trattano dati sensibili considerino almeno un principio di equità (*Fairness*, *Equality*, *Equity*).
