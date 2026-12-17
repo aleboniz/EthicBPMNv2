@@ -31,7 +31,7 @@ The rules are evaluated independently and deterministically on an abstract repre
 
 ---
 
-## Modulo AI di Supporto (Commentato per Default)
+## AI Support Module (Commented Out by Default)
 
 Nell'architettura del framework, un modello linguistico (es. `llama-3.1-8b-instant` su [GroqCloud](https://console.groq.com/)) può essere impiegato esclusivamente come supporto *human-in-the-loop* (suggerimento iniziale delle etichette, spiegazioni contestuali e proposte di reingegnerizzazione), senza mai determinare l'esito della verifica deterministica.
 
