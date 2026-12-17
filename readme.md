@@ -33,12 +33,12 @@ The rules are evaluated independently and deterministically on an abstract repre
 
 ## AI Support Module (Commented Out by Default)
 
-Nell'architettura del framework, un modello linguistico (es. `llama-3.1-8b-instant` su [GroqCloud](https://console.groq.com/)) può essere impiegato esclusivamente come supporto *human-in-the-loop* (suggerimento iniziale delle etichette, spiegazioni contestuali e proposte di reingegnerizzazione), senza mai determinare l'esito della verifica deterministica.
+Within the framework architecture, a language model (e.g., `llama-3.1-8b-instant` on [GroqCloud](https://console.groq.com/)) may be used exclusively as *human-in-the-loop* support for tasks such as initial label suggestions, contextual explanations, and reengineering proposals, without ever determining the outcome of the deterministic verification.
 
-Per garantire l'eseguibilità immediata del prototipo senza richiedere chiavi API o configurazioni esterne, il modulo AI (`src/ai_assistant.py` e `src/ai_complete.py`) è **implementato ma commentato di default** e privo di chiavi API. Per riattivarlo:
+To ensure that the prototype can be run immediately without requiring API keys or external configuration, the AI module (`src/ai_assistant.py` and `src/ai_complete.py`) is **implemented but commented out by default** and does not include any API keys. To re-enable it:
 
-1. Inserisci la chiave API di GroqCloud nella variabile d'ambiente / `.env` o in `st.secrets`.
-2. Decommenta i blocchi contrassegnati con `[ATTIVA AI]` in `src/ai_assistant.py` e `src/ai_complete.py`.
+1. Set the GroqCloud API key in the environment variable / `.env` or in `st.secrets`.
+2. Uncomment the blocks marked with `[ATTIVA AI]` in `src/ai_assistant.py` and `src/ai_complete.py`.
 
 ---
 
