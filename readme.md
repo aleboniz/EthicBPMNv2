@@ -83,14 +83,14 @@ The prototype follows a modular pipeline architecture: the BPMN model is read, t
 
 ### Processing Flow
 
-1. **Parsing e modellazione (`src/parser.py` $\rightarrow$ `src/models.py`):** `BpmnParser` legge il file `.bpmn` (XML), estrae i nodi del processo, associa le *lane* come ruoli/attori, legge le annotazioni `<ethic:taskProfile>` (registrando eventuali *warning* su valori non canonici) e istanzia i modelli dati (`BpmnNode`, `TaskProfile`, violazioni e livelli di severità) definiti in `src/models.py`.
-2. **Verifica deterministica e metriche (`src/rule_engine.py`):** `EthicRuleEngine` valuta le regole **R1–R8** sui task atomici e sul *control flow* del processo, producendo le violazioni rilevate e calcolando gli indicatori quantitativi (`RVC`, `ERI`, `EPS`, `STR`).
-3. **Supporto AI opzionale (`src/ai_assistant.py`, `src/ai_complete.py`):** quando attivati, forniscono suggerimenti sulle annotazioni etiche, spiegazioni delle criticità e spunti per il *redesign* senza alterare il motore deterministico.
-4. **Visualizzazione, correzione/esportazione e reporting (`src/bpmn_visualizer.py`, `src/bpmn_fixer.py`, `src/reporterpdf.py`):**
-   * `src/bpmn_visualizer.py` genera la rappresentazione visuale del processo evidenziando i nodi con criticità.
-   * `BpmnAutoFixer` (`src/bpmn_fixer.py`) serializza il modello aggiornato in un nuovo file `.bpmn` preservando le annotazioni etiche in `<bpmn:extensionElements>`.
-   * `src/reporterpdf.py` compone il report PDF di audit con sintesi delle metriche e delle violazioni.
-5. **Interfaccia utente (`app.py`):** orchestra l'intero flusso nell'applicazione web Streamlit, gestendo caricamento del file, revisione *human-in-the-loop* dei profili etici, esecuzione dell'analisi, visualizzazione dei risultati e download di `.bpmn` e PDF.
+1. **Parsing and modelling (`src/parser.py` $\rightarrow$ `src/models.py`):** `BpmnParser` reads the `.bpmn` (XML) file, extracts the process nodes, maps the *lanes* to roles/actors, reads the `<ethic:taskProfile>` annotations (recording any *warnings* for non-canonical values), and instantiates the data models (`BpmnNode`, `TaskProfile`, violations, and severity levels) defined in `src/models.py`.
+2. **Deterministic Verification and Metrics (`src/rule_engine.py`):** `EthicRuleEngine` evaluates rules **R1–R8** on the atomic tasks and the process *control flow*, producing the detected violations and computing the quantitative indicators (`RVC`, `ERI`, `EPS`, `STR`).
+3. **AI Support optional (`src/ai_assistant.py`, `src/ai_complete.py`):** when enabled, they provide suggestions for ethical annotations, explanations of identified issues, and ideas for process *redesign*, without altering the deterministic rule engine.
+4. **Visualization, Correction, Export, and Reporting (`src/bpmn_visualizer.py`, `src/bpmn_fixer.py`, `src/reporterpdf.py`):**
+   * `src/bpmn_visualizer.py` generates a visual representation of the process, highlighting nodes with identified critical issues.
+   * `BpmnAutoFixer` (`src/bpmn_fixer.py`) serializes the updated model into a new `.bpmn` file, preserving the ethical annotations in`<bpmn:extensionElements>`.
+   * `src/reporterpdf.py` generates the audit PDF report, including a summary of the metrics and detected violations.
+5. **User Interface (`app.py`):** orchestrates the entire workflow within the Streamlit web application, managing file upload, *human-in-the-loop* review of ethical profiles, execution of the analysis, visualization of the results, and download of the `.bpmn` and PDF files.
 
 ---
 
