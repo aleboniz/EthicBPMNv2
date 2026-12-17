@@ -147,6 +147,7 @@ translations = {
         'btn_audit': "Confirm Parameters and Generate Audit",
         'success': "Analysis Completed!",
         'viol_detail': "RVC Detail",
+        'viol_detail2': "Rule Violations Detail",
         'no_viol': "No violations detected. The process complies with the criteria.",
         'viol_help': "Rule Violation Count: number of detected violations, visible in the panels below.",
         'ai_header': "AI Assistant Analysis",
