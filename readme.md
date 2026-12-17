@@ -77,11 +77,11 @@ streamlit run app.py
 
 ---
 
-## Architettura del Software
+## Software Architecture
 
-Il prototipo segue un'architettura modulare a pipeline: il modello BPMN viene letto e trasformato in strutture dati tipizzate, verificato tramite motore di regole deterministiche, visualizzato o esportato e, opzionalmente, affiancato da funzioni di supporto basate su LLM.
+The prototype follows a modular pipeline architecture: the BPMN model is read, transformed into typed data structures, verified by a deterministic rule engine, visualized or exported, and optionally complemented by LLM-based support functions.
 
-### Flusso di elaborazione
+### Processing Flow
 
 1. **Parsing e modellazione (`src/parser.py` $\rightarrow$ `src/models.py`):** `BpmnParser` legge il file `.bpmn` (XML), estrae i nodi del processo, associa le *lane* come ruoli/attori, legge le annotazioni `<ethic:taskProfile>` (registrando eventuali *warning* su valori non canonici) e istanzia i modelli dati (`BpmnNode`, `TaskProfile`, violazioni e livelli di severità) definiti in `src/models.py`.
 2. **Verifica deterministica e metriche (`src/rule_engine.py`):** `EthicRuleEngine` valuta le regole **R1–R8** sui task atomici e sul *control flow* del processo, producendo le violazioni rilevate e calcolando gli indicatori quantitativi (`RVC`, `ERI`, `EPS`, `STR`).
@@ -94,9 +94,9 @@ Il prototipo segue un'architettura modulare a pipeline: il modello BPMN viene le
 
 ---
 
-## Formato XML delle Annotazioni (`<ethic:taskProfile>`)
+## Annotation XML Template (`<ethic:taskProfile>`)
 
-Le annotazioni confermate vengono salvate in `<bpmn:extensionElements>` secondo lo schema del Listing 1 dell'articolo:
+The accepted annotations are stored in `<bpmn:extensionElements>` according to the schema shown in the paper in Listing 1:
 
 ```xml
 <bpmn:userTask id="CMA" name="Crew Members Assignment">
@@ -118,17 +118,17 @@ Le annotazioni confermate vengono salvate in `<bpmn:extensionElements>` secondo 
 </bpmn:userTask>
 ```
 
-## Test e Validazione
+## Validation and Test
 
-La cartella tests/ (in particolare tests/test.py) contiene una suite di unit test basata su unittest pensata per verificare la correttezza tecnica e la coerenza metodologica del prototipo.   
+The folder tests/ (and in particular the file tests/test.py) contains a suite of unit tests based on unittest, designed to verify the technical correctness and methodological consistency of the prototype.   
 
 I test implementati verificano che BpmnParser, EthicRuleEngine e il calcolo delle metriche (ERI, EPS, RVC, STR) restino coerenti al variare del codice o dei modelli di esempio. Verificano le regole e i casi limite: testano le condizioni di applicabilità e di violazione delle regole R1–R8, controllando l'allineamento del prototipo con il framework dell'articolo, in particolare sul caso di studio dello "shift scheduling" (Sezione 5), modelli P, P1 e P2.
 
 Infine verificano il round-trip XML e i warning di parsing: controllano che l'esportazione nel formato .bpmn preservi le annotazioni etiche e che i valori non canonici o malformati nell'XML generino avvisi espliciti senza bloccare il parsing.   
 
-### Come eseguire i test
+### How to run the tests
 
-Con l'ambiente virtuale attivo, posizionarsi nella cartella principale del progetto ed eseguire:
+With the virtual environment activated, from the project’s root directory run:
 ```bash
 python -m unittest discover -s tests -t .
 ```
