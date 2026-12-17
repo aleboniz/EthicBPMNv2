@@ -122,9 +122,9 @@ The accepted annotations are stored in `<bpmn:extensionElements>` according to t
 
 The folder tests/ (and in particular the file tests/test.py) contains a suite of unit tests based on unittest, designed to verify the technical correctness and methodological consistency of the prototype.   
 
-I test implementati verificano che BpmnParser, EthicRuleEngine e il calcolo delle metriche (ERI, EPS, RVC, STR) restino coerenti al variare del codice o dei modelli di esempio. Verificano le regole e i casi limite: testano le condizioni di applicabilità e di violazione delle regole R1–R8, controllando l'allineamento del prototipo con il framework dell'articolo, in particolare sul caso di studio dello "shift scheduling" (Sezione 5), modelli P, P1 e P2.
+The implemented tests verify that BpmnParser, EthicRuleEngine, and the computation of the metrics (ERI, EPS, RVC, STR) remain consistent as the code or example models evolve. They also verify the rules and edge cases by testing the applicability and violation conditions of rules R1–R8, checking the alignment of the prototype with the framework presented in the paper, particularly with respect to the "Shift scheduling" case study (Section 5), models P, P1, and P2.
 
-Infine verificano il round-trip XML e i warning di parsing: controllano che l'esportazione nel formato .bpmn preservi le annotazioni etiche e che i valori non canonici o malformati nell'XML generino avvisi espliciti senza bloccare il parsing.   
+Finally, they verify the XML round trip and parsing warnings: they check that exporting to .bpmn format preserves the ethical annotations and that non-canonical or malformed values in the XML generate explicit warnings without preventing the parsing process.  
 
 ### How to run the tests
 
