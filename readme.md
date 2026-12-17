@@ -12,16 +12,16 @@ The software can be tested directly online via the Streamlit web application at 
 
 The software extracts the nodes of the diagram, focusing on atomic activities and deriving the responsible actor from the BPMN lane. It then associates each task with a tuple of ethical annotations, $\langle \text{functional type}, \text{beneficiaries}, \text{ethical principles}, \text{sensitive data}, \text{criteria} \rangle$, which is reviewed and manually confirmed by the designer in a human-in-the-loop process. Finally, it performs a deterministic verification based on a catalog of **8 formal rules (R1–R8)**:
 
-* **R1 — Privacy** (*ERROR* / Critica): verifica che il trattamento di dati sensibili sia associato al principio *Privacy*.
-* **R2 — Fairness** (*ERROR* / Critica): verifica che attività di decisione, assegnazione o valutazione che trattano dati sensibili considerino almeno un principio di equità (*Fairness*, *Equality*, *Equity*).
-* **R3 — Conflict of Interest** (*ERROR* / Critica): verifica che l'attore responsabile non figuri tra i beneficiari del task.
-* **R4 — Accountability** (*WARNING* / Alta): verifica che sia presente un attore responsabile identificato per il task.
-* **R5 — Transparency** (*WARNING* / Alta): verifica che i criteri alla base del task siano esplicitati.
-* **R6 — Beneficiary Identification** (*SUGGESTION* / Media): verifica che i beneficiari dei task di assegnazione o valutazione siano indicati.
-* **R7 — Cross-Task Evaluation Independence** (*WARNING* / Alta): verifica che un task di valutazione non sia svolto dallo stesso ruolo organizzativo che in precedenza, lungo il control flow, ha trattato dati sensibili sugli stessi beneficiari.
-* **R8 — Independent Review Enforcement** (*WARNING* / Alta): verifica che i task che richiedono revisione siano associati a un task di tipo review con ruolo distinto e senza percorsi di bypass verso la fine del processo.
+* **R1 — Privacy** (*ERROR* / Critical): verifies that the processing of sensitive data is associated with the Privacy principle.
+* **R2 — Fairness** (*ERROR* / Critical): verifies that decision-making, allocation, or evaluation activities involving sensitive data consider at least one fairness-related principle (*Fairness*, *Equality*, *Equity*).
+* **R3 — Conflict of Interest** (*ERROR* / Critical): verifies that the responsible actor is not included among the beneficiaries of the task.
+* **R4 — Accountability** (*WARNING* / High): verifies that an identified responsible actor is associated with the task.
+* **R5 — Transparency** (*WARNING* / High): verifies that the criteria underlying the task are explicitly specified.
+* **R6 — Beneficiary Identification** (*SUGGESTION* / Medium): verifies that the beneficiaries of allocation or evaluation tasks are explicitly identified.
+* **R7 — Cross-Task Evaluation Independence** (*WARNING* / High): verifies that an evaluation task is not performed by the same organizational role that previously, along the control flow, processed sensitive data concerning the same beneficiaries.
+* **R8 — Independent Review Enforcement** (*WARNING* / High): verifies that tasks requiring review are associated with a review task performed by a distinct role and that no bypass paths exist leading directly to the end of the process.
 
-Le regole sono valutate in modo indipendente e deterministico su una rappresentazione astratta del task. Al termine dell'analisi, la dashboard mostra:
+The rules are evaluated independently and deterministically on an abstract representation of each task. At the end of the analysis, the dashboard displays:
 
 * gli indicatori di processo: **EPS** (*Ethical-rule Process Score* $= 1 - \text{ERI}$), **ERI** (*Ethical Risk Index* con pesi `3` per *ERROR*, `2` per *WARNING* e `1` per *SUGGESTION*), **RVC** (*Rule Violation Count*, totale e distinto per priorità) e **STR** (*Sensitive Task Ratio*). Quando non vi sono regole applicabili al processo, `ERI` ed `EPS` risultano `N/A`;
 * la visualizzazione interattiva del processo BPMN con evidenziazione delle criticità rilevate;
