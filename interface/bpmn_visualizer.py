@@ -2,31 +2,39 @@ import streamlit as st
 import streamlit.components.v1 as components
 import json
 
-def visualizza_bpmn_interattivo(xml_content, violations):
+
+def visualizza_bpmn_interattivo(xml_content, violations, lang=None):
+    active_lang = (lang or st.session_state.get("lang", "ITA")).upper()
+    no_issues_msg = (
+        "No critical issues detected."
+        if active_lang == "ENG"
+        else "Nessuna criticità rilevata."
+    )
+    no_issues_json = json.dumps(no_issues_msg)
     xml_safe = json.dumps(xml_content)
-    
+
     # Gerarchia pesi per il colore dominante
     weights = {"ERROR": 3, "WARNING": 2, "SUGGESTION": 1, "NONE": 0}
-    
+
     audit_data = {}
     for v in violations:
         node_id = v.target_node
-        level = v.level.name 
+        level = v.level.name
         if node_id not in audit_data:
             audit_data[node_id] = {"level": level, "messages": []}
         else:
             if weights.get(level, 0) > weights.get(audit_data[node_id]["level"], 0):
                 audit_data[node_id]["level"] = level
         audit_data[node_id]["messages"].append(v.message)
-    
+
     audit_json = json.dumps(audit_data)
 
     html_code = f"""
     <div id="canvas" style="height: 600px; width: 100%; border: 1px solid #e6e9ef; border-radius: 12px; background-color: #f8f9fa;"></div>
-    
+
     <style>
         /* RESET BASE: Grigio neutro per Task (rect), Gateway (polygon) ed Eventi (circle) */
-        .djs-container .djs-visual rect, 
+        .djs-container .djs-visual rect,
         .djs-container .djs-visual polygon,
         .djs-container .djs-visual circle {{
             fill: #fdfdfd !important;
@@ -55,11 +63,12 @@ def visualizza_bpmn_interattivo(xml_content, violations):
 
     <div id="tooltip" class="bpmn-tooltip"></div>
     <script src="https://unpkg.com/bpmn-js@16.4.0/dist/bpmn-viewer.production.min.js"></script>
-    
+
     <script>
       (async function() {{
         const bpmnXML = {xml_safe};
         const auditData = {audit_json};
+        const noIssuesMsg = {no_issues_json};
         const bpmnViewer = new BpmnJS({{ container: '#canvas' }});
         const tooltip = document.getElementById('tooltip');
 
@@ -67,15 +76,15 @@ def visualizza_bpmn_interattivo(xml_content, violations):
           await bpmnViewer.importXML(bpmnXML);
           const canvas = bpmnViewer.get('canvas');
           const eventBus = bpmnViewer.get('eventBus');
-          
+
           canvas.zoom('fit-viewport', 'center');
 
           window.addEventListener('resize', function() {{ canvas.zoom('fit-viewport', 'auto') }});
 
           // MODIFICATA: Ora include anche gli Eventi
           function isAuditable(element) {{
-            return element.type.includes('Task') || 
-                   element.type.includes('Gateway') || 
+            return element.type.includes('Task') ||
+                   element.type.includes('Gateway') ||
                    element.type.includes('Event');
           }}
 
@@ -84,20 +93,20 @@ def visualizza_bpmn_interattivo(xml_content, violations):
             if (isAuditable(element)) {{
                 const data = auditData[element.id];
                 const level = data ? data.level : 'NONE';
-                
+
                 canvas.addMarker(element.id, 'hover-' + level.toLowerCase());
 
                 tooltip.className = 'bpmn-tooltip level-' + level;
                 tooltip.style.display = 'block';
-                
+
                 // Intestazione dinamica in base al tipo
                 let header = 'Audit Element: ';
                 if (element.type.includes('Gateway')) header = 'Audit Gateway: ';
                 else if (element.type.includes('Event')) header = 'Audit Event: ';
                 else if (element.type.includes('Task')) header = 'Audit Task: ';
 
-                tooltip.innerHTML = '<b>' + header + level + '</b><br>' + 
-                                   (data ? data.messages : ['Nessuna criticità rilevata.']).map(m => '• ' + m).join('<br>');
+                tooltip.innerHTML = '<b>' + header + level + '</b><br>' +
+                                   (data ? data.messages : [noIssuesMsg]).map(m => '• ' + m).join('<br>');
             }}
           }});
 
