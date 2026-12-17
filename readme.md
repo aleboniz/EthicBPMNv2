@@ -18,20 +18,20 @@ The software extracts the nodes of the diagram, focusing on atomic activities an
 * **R4 — Accountability** (*WARNING* / High): verifies that an identified responsible actor is associated with the task.
 * **R5 — Transparency** (*WARNING* / High): verifies that the criteria underlying the task are explicitly specified.
 * **R6 — Beneficiary Identification** (*SUGGESTION* / Medium): verifies that the beneficiaries of allocation or evaluation tasks are explicitly identified.
-* **R7 — Cross-Task Evaluation Independence** (*WARNING* / High): verifies that an evaluation task is not performed by the same organizational role that previously, along the control flow, processed sensitive data concerning the same beneficiaries.
+* **R7 — Cross-Task Evaluation Independence** (*WARNING* / High): verifies that an evaluation task is not performed by the same organizational role that, earlier in the control flow, processed sensitive data concerning the same beneficiaries.
 * **R8 — Independent Review Enforcement** (*WARNING* / High): verifies that tasks requiring review are associated with a review task performed by a distinct role and that no bypass paths exist leading directly to the end of the process.
 
 The rules are evaluated independently and deterministically on an abstract representation of each task. At the end of the analysis, the dashboard displays:
 
 * process metrics: **EPS** (*Ethical-rule Process Score* $= 1 - \text{ERI}$), **ERI** (*Ethical Risk Index* with weight `3` for *ERROR*, `2` for *WARNING* and `1` for *SUGGESTION*), **RVC** (*Rule Violation Count*, total and distinct for each rule priority) and **STR** (*Sensitive Task Ratio*). When no rules are applicable to the process, `ERI` and `EPS` are set to `N/A`;
 * the interactive visualization of the BPMN process, highlighting the identified critical issues;
-* the export of the audit **PDF Report** and the **annotated file `.bpmn`** with the labels saved into `<bpmn:extensionElements>` (`<ethic:taskProfile>`), without duplicating the actor already specified by the BPMN *lane*.
+* the export of the **PDF Audit Report** and the **annotated file `.bpmn`** with the labels saved into `<bpmn:extensionElements>` (`<ethic:taskProfile>`), without duplicating the actor already specified by the BPMN *lane*.
 
 > **Methodological note:** the software does not automatically apply corrections to the process, nor does it certify substantive ethical compliance; the rules verify the consistency and completeness of the annotations to support the designer in the analysis and possible reengineering (*TO-BE*) of the process.
 
 ---
 
-## AI Support Module (Commented Out by Default)
+## Optional AI Support Module (Commented Out by Default)
 
 Within the framework architecture, a language model (e.g., `llama-3.1-8b-instant` on [GroqCloud](https://console.groq.com/)) may be used exclusively as *human-in-the-loop* support for tasks such as initial label suggestions, contextual explanations, and reengineering proposals, without ever determining the outcome of the deterministic verification.
 
@@ -46,7 +46,7 @@ To ensure that the prototype can be run immediately without requiring API keys o
 
 **Python 3.10+** is required. From the project directory:
 
-### 1. Build the virtual environment
+### 1. Create the virtual environment
 
 ```bash
 python -m venv venv
@@ -69,7 +69,7 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
-### 4. Run the mobile application (Streamlit)
+### 4. Run the web application (Streamlit)
 
 ```bash
 streamlit run app.py
@@ -85,10 +85,10 @@ The prototype follows a modular pipeline architecture: the BPMN model is read, t
 
 1. **Parsing and modelling (`src/parser.py` $\rightarrow$ `src/models.py`):** `BpmnParser` reads the `.bpmn` (XML) file, extracts the process nodes, maps the *lanes* to roles/actors, reads the `<ethic:taskProfile>` annotations (recording any *warnings* for non-canonical values), and instantiates the data models (`BpmnNode`, `TaskProfile`, violations, and severity levels) defined in `src/models.py`.
 2. **Deterministic Verification and Metrics (`src/rule_engine.py`):** `EthicRuleEngine` evaluates rules **R1–R8** on the atomic tasks and the process *control flow*, producing the detected violations and computing the quantitative indicators (`RVC`, `ERI`, `EPS`, `STR`).
-3. **AI Support optional (`src/ai_assistant.py`, `src/ai_complete.py`):** when enabled, they provide suggestions for ethical annotations, explanations of identified issues, and ideas for process *redesign*, without altering the deterministic rule engine.
+3. **Optional AI Support (`src/ai_assistant.py`, `src/ai_complete.py`):** when enabled, they provide suggestions for ethical annotations, explanations of identified issues, and ideas for process *redesign*, without altering the deterministic rule engine.
 4. **Visualization, Correction, Export, and Reporting (`src/bpmn_visualizer.py`, `src/bpmn_fixer.py`, `src/reporterpdf.py`):**
    * `src/bpmn_visualizer.py` generates a visual representation of the process, highlighting nodes with identified critical issues.
-   * `BpmnAutoFixer` (`src/bpmn_fixer.py`) serializes the updated model into a new `.bpmn` file, preserving the ethical annotations in`<bpmn:extensionElements>`.
+   * `BpmnAutoFixer` (`src/bpmn_fixer.py`) serializes the updated model into a new `.bpmn` file, preserving the ethical annotations in `<bpmn:extensionElements>`.
    * `src/reporterpdf.py` generates the audit PDF report, including a summary of the metrics and detected violations.
 5. **User Interface (`app.py`):** orchestrates the entire workflow within the Streamlit web application, managing file upload, *human-in-the-loop* review of ethical profiles, execution of the analysis, visualization of the results, and download of the `.bpmn` and PDF files.
 
@@ -118,7 +118,7 @@ The accepted annotations are stored in `<bpmn:extensionElements>` according to t
 </bpmn:userTask>
 ```
 
-## Validation and Test
+## Validation and Testing
 
 The folder tests/ (and in particular the file tests/test.py) contains a suite of unit tests based on unittest, designed to verify the technical correctness and methodological consistency of the prototype.   
 
