@@ -23,11 +23,11 @@ The software extracts the nodes of the diagram, focusing on atomic activities an
 
 The rules are evaluated independently and deterministically on an abstract representation of each task. At the end of the analysis, the dashboard displays:
 
-* gli indicatori di processo: **EPS** (*Ethical-rule Process Score* $= 1 - \text{ERI}$), **ERI** (*Ethical Risk Index* con pesi `3` per *ERROR*, `2` per *WARNING* e `1` per *SUGGESTION*), **RVC** (*Rule Violation Count*, totale e distinto per priorità) e **STR** (*Sensitive Task Ratio*). Quando non vi sono regole applicabili al processo, `ERI` ed `EPS` risultano `N/A`;
-* la visualizzazione interattiva del processo BPMN con evidenziazione delle criticità rilevate;
-* l'esportazione del **Report PDF** di audit e del file **`.bpmn` annotato** con le etichette salvate in `<bpmn:extensionElements>` (`<ethic:taskProfile>`), senza duplicare l'attore già espresso tramite la *lane* BPMN.
+* process metrics: **EPS** (*Ethical-rule Process Score* $= 1 - \text{ERI}$), **ERI** (*Ethical Risk Index* with weight `3` for *ERROR*, `2` for *WARNING* and `1` for *SUGGESTION*), **RVC** (*Rule Violation Count*, total and distinct for priority) and **STR** (*Sensitive Task Ratio*). When no rules are applicable to the process, `ERI` and `EPS` are set to `N/A`;
+* the interactive visualization of the BPMN process, highlighting the identified critical issues;
+* the export of the audit **PDF Report** and the annotated file **`.bpmn` annotato** with the labels saved into `<bpmn:extensionElements>` (`<ethic:taskProfile>`), without duplicating the actor already specified by the BPMN *lane*.
 
-> **Nota metodologica:** il software non applica correzioni automatiche al processo né certifica la conformità etica sostanziale; le regole verificano la coerenza e la completezza delle annotazioni per supportare il progettista nell'analisi e nell'eventuale reingegnerizzazione (*TO-BE*) del processo.
+> **Methodological note:** the software does not automatically apply corrections to the process, nor does it certify substantive ethical compliance; the rules verify the consistency and completeness of the annotations to support the designer in the analysis and possible reengineering (*TO-BE*) of the process.
 
 ---
 
