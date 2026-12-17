@@ -1,7 +1,8 @@
 # EthicBPMNv2
 
-Versione 2.0 del prototipo **EthicBPMN** allineata al framework e alla formalizzazione presentati nell'articolo *Ethics-by-Design in Process Modeling for Fair and Responsible Decision-Making* (B. Oliboni, E. Quintarelli, 2026), a partire dal lavoro di tesi magistrale (A. Bonizzato, C. Messali).
-È possibile provare il software direttamente online tramite la web app su Streamlit all'indirizzo [https://ethicbpmnv2.streamlit.app/](https://ethicbpmnv2.streamlit.app/).
+Version 2.0 of the EthicBPMN prototype, aligned with the framework and formalization presented in the paper Ethics-by-Design in Process Modeling for Fair and Responsible Decision-Making (B. Oliboni, E. Quintarelli, 2026), and building on the work carried out in the Master's thesis by A. Bonizzato and C. Messali.
+
+The software can be tested directly online via the Streamlit web application at [https://ethicbpmnv2.streamlit.app/](https://ethicbpmnv2.streamlit.app/).
 
 ---
 
