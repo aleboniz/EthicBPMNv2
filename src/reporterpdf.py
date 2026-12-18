@@ -111,7 +111,7 @@ class PDFReportGenerator:
                 s = s.replace(src_ch, dst_ch)
             return s.encode('latin-1', 'replace').decode('latin-1')
 
-        # Intestazione principale
+        # Header
         pdf.set_fill_color(*PRIMARY_BLUE)
         pdf.rect(0, 0, 210, 40, 'F')
         pdf.set_font("Arial", "B", 22)
@@ -124,7 +124,7 @@ class PDFReportGenerator:
         pdf.cell(0, 5, clean(f"{T['gen_date']} {date_str}"), ln=True, align='C')
         pdf.ln(20)
 
-        # Sezione 1: Valutazione Sintetica (4 Card KPI)
+        # Section 1 (4 Card KPI)
         pdf.set_text_color(*TEXT_DARK)
         pdf.set_font("Arial", "B", 14)
         pdf.cell(0, 10, clean(T['sec_1']), ln=True)
@@ -206,7 +206,7 @@ class PDFReportGenerator:
         pdf.multi_cell(total_w, 4, clean(T['kpi_note']))
         pdf.ln(5)
 
-        # Sezione 2: Dettaglio Profilazione Task
+        # Section 2: Task profile
         pdf.set_text_color(*TEXT_DARK)
         pdf.set_font("Arial", "B", 14)
         pdf.cell(0, 10, clean(T['sec_2']), ln=True)
@@ -255,7 +255,7 @@ class PDFReportGenerator:
                 pdf.line(10, pdf.get_y(), 200, pdf.get_y())
                 pdf.ln(2)
 
-        # Sezione 3: Analisi Violazioni Rilevate
+        # Section 3: Analisys
         pdf.ln(5)
         pdf.set_font("Arial", "B", 14)
         pdf.set_text_color(*TEXT_DARK)
@@ -293,7 +293,7 @@ class PDFReportGenerator:
                 pdf.multi_cell(0, 5, clean(testo_dettaglio), border="L")
                 pdf.ln(3)
 
-        # Sezione 4: Parere dell'Assistente AI
+        # Section 4: AI
         pdf.ln(5)
         pdf.set_fill_color(240, 240, 240)
         pdf.set_font("Arial", "B", 14)
@@ -302,7 +302,7 @@ class PDFReportGenerator:
         pdf.set_font("Arial", "", 10)
         pdf.multi_cell(0, 6, clean(ai_feedback))
 
-        # Sezione 5: Proposte di Reingegnerizzazione
+        # Section 5: Reingeneering
         pdf.ln(8)
         pdf.set_fill_color(230, 245, 230)
         pdf.set_font("Arial", "B", 14)

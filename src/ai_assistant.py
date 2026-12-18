@@ -3,15 +3,22 @@
 # MODULO AI DI SUPPORTO (DISATTIVATO PER DEFAULT)
 # Per attivare l'assistente AI con GroqCloud:
 # 1. Inserisci la tua API key in OPENAI_API_KEY (nel file .env).
-# 2. Decommenta gli import e i blocchi contrassegnati con [ATTIVA AI].
+# 2. Decommenta gli import e i blocchi contrassegnati con [ENABLE AI].
 # Nota: il modulo AI svolge solo funzione di supporto (analisi qualitativa e
 # proposte di reingegnerizzazione) e non altera la verifica deterministica.
 # ==============================================================================
+# SUPPORT AI MODULE (DISABLED BY DEFAULT)
+# To enable the AI assistant with GroqCloud:
+# 1. Add your API key to OPENAI_API_KEY (in the .env file).
+# 2. Uncomment the imports and blocks marked with [ENABLE AI].
+# Note: the AI module serves only a supporting role (qualitative analysis and
+# re-engineering proposals) and does not alter deterministic verification.
+# ==============================================================================
 
-# [ATTIVA AI] import os
-# [ATTIVA AI] from dotenv import load_dotenv
-# [ATTIVA AI] from openai import OpenAI
-# [ATTIVA AI] import streamlit as st
+# [ENABLE AI] import os
+# [ENABLE AI] from dotenv import load_dotenv
+# [ENABLE AI] from openai import OpenAI
+# [ENABLE AI] import streamlit as st
 from src.models import BpmnNode
 
 
@@ -20,18 +27,18 @@ class AIAssistant:
         self.api_key = None
         self.client = None
 
-        # [ATTIVA AI] load_dotenv(override=True)
-        # [ATTIVA AI] try:
-        # [ATTIVA AI]     self.api_key = st.secrets.get("OPENAI_API_KEY")
-        # [ATTIVA AI] except Exception:
-        # [ATTIVA AI]     pass
-        # [ATTIVA AI] if not self.api_key:
-        # [ATTIVA AI]     self.api_key = os.getenv("OPENAI_API_KEY")
-        # [ATTIVA AI] if self.api_key:
-        # [ATTIVA AI]     self.client = OpenAI(
-        # [ATTIVA AI]         api_key=self.api_key,
-        # [ATTIVA AI]         base_url="https://api.groq.com/openai/v1"
-        # [ATTIVA AI]     )
+        # [ENABLE AI] load_dotenv(override=True)
+        # [ENABLE AI] try:
+        # [ENABLE AI]     self.api_key = st.secrets.get("OPENAI_API_KEY")
+        # [ENABLE AI] except Exception:
+        # [ENABLE AI]     pass
+        # [ENABLE AI] if not self.api_key:
+        # [ENABLE AI]     self.api_key = os.getenv("OPENAI_API_KEY")
+        # [ENABLE AI] if self.api_key:
+        # [ENABLE AI]     self.client = OpenAI(
+        # [ENABLE AI]         api_key=self.api_key,
+        # [ENABLE AI]         base_url="https://api.groq.com/openai/v1"
+        # [ENABLE AI]     )
 
     def _get_active_rule_names(self, active_rules: list, lang: str = "ITA") -> str:
         """Traduce gli ID delle regole nei concetti etici corrispondenti per il prompt LLM."""
@@ -134,15 +141,15 @@ class AIAssistant:
             {process_summary}
             """
 
-        # [ATTIVA AI] try:
-        # [ATTIVA AI]     response = self.client.chat.completions.create(
-        # [ATTIVA AI]         model="llama-3.1-8b-instant",
-        # [ATTIVA AI]         messages=[{"role": "user", "content": prompt}],
-        # [ATTIVA AI]         temperature=0.4
-        # [ATTIVA AI]     )
-        # [ATTIVA AI]     return response.choices[0].message.content.strip()
-        # [ATTIVA AI] except Exception as e:
-        # [ATTIVA AI]     return f"Errore: {str(e)}" if lang == "ITA" else f"Error: {str(e)}"
+        # [ENABLE AI] try:
+        # [ENABLE AI]     response = self.client.chat.completions.create(
+        # [ENABLE AI]         model="llama-3.1-8b-instant",
+        # [ENABLE AI]         messages=[{"role": "user", "content": prompt}],
+        # [ENABLE AI]         temperature=0.4
+        # [ENABLE AI]     )
+        # [ENABLE AI]     return response.choices[0].message.content.strip()
+        # [ENABLE AI] except Exception as e:
+        # [ENABLE AI]     return f"Errore: {str(e)}" if lang == "ITA" else f"Error: {str(e)}"
         return (
             "Modulo AI commentato: decommenta la chiamata API in src/ai_assistant.py per ottenere l'analisi semantica."
             if lang == "ITA"
@@ -208,15 +215,15 @@ class AIAssistant:
             Be schematic, professional, business-oriented and use bullet points. Max 250 words.
             """
 
-        # [ATTIVA AI] try:
-        # [ATTIVA AI]     response = self.client.chat.completions.create(
-        # [ATTIVA AI]         model="llama-3.1-8b-instant",
-        # [ATTIVA AI]         messages=[{"role": "user", "content": prompt}],
-        # [ATTIVA AI]         temperature=0.4
-        # [ATTIVA AI]     )
-        # [ATTIVA AI]     return response.choices[0].message.content.strip()
-        # [ATTIVA AI] except Exception as e:
-        # [ATTIVA AI]     return f"Errore: {str(e)}" if lang == "ITA" else f"Error: {str(e)}"
+        # [ENABLE AI] try:
+        # [ENABLE AI]     response = self.client.chat.completions.create(
+        # [ENABLE AI]         model="llama-3.1-8b-instant",
+        # [ENABLE AI]         messages=[{"role": "user", "content": prompt}],
+        # [ENABLE AI]         temperature=0.4
+        # [ENABLE AI]     )
+        # [ENABLE AI]     return response.choices[0].message.content.strip()
+        # [ENABLE AI] except Exception as e:
+        # [ENABLE AI]     return f"Errore: {str(e)}" if lang == "ITA" else f"Error: {str(e)}"
         return (
             "Modulo AI commentato: decommenta la chiamata API in src/ai_assistant.py per generare proposte di reingegnerizzazione."
             if lang == "ITA"

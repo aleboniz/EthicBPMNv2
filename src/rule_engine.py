@@ -1,13 +1,13 @@
 # src/rule_engine.py
 from src.models import BpmnNode, Violation, RuleLevel, ATOMIC_TASK_TYPES
 
-# Tipi funzionali a cui si applicano le regole
+# Functional types to which the rules apply
 DAE = ["decision", "assignment", "evaluation"]
 DA = ["decision", "assignment"]
 AE = ["assignment", "evaluation"]
 PRINCIPI_FAIRNESS = ["fairness", "equality", "equity"]
 
-# Priorita' di ogni regola e pesi euristici dell'ERI: w_C = 3 > w_H = 2 > w_M = 1
+# Priority of each rule and ERI heuristic weights: w_C = 3 > w_H = 2 > w_M = 1
 RULE_LEVELS = {
     1: RuleLevel.ERROR,
     2: RuleLevel.ERROR,
@@ -42,11 +42,11 @@ class EthicRuleEngine:
         self.violations = []
 
         for _, node in self.nodes.items():
-            # Le regole valutano solo i task atomici annotati (eventi, gateway e sottoprocessi sono esclusi)
+            # Rules evaluate only annotated atomic tasks (events, gateways, and subprocesses are excluded)
             if not node.profile or node.type_node not in ATOMIC_TASK_TYPES:
                 continue
 
-            # LIVELLO 1: REGOLE CRITICHE (ERROR)
+            # LEVEL 1: CRITICAL RULES (ERROR)
             if 1 in self.active_rules:
                 self._check_rule_1_privacy(node)
             if 2 in self.active_rules:
@@ -54,7 +54,7 @@ class EthicRuleEngine:
             if 3 in self.active_rules:
                 self._check_rule_3_conflitto_interessi(node)
 
-            # LIVELLO 2: REGOLE ALTE (WARNING)
+            # LEVEL 2: HIGH RULES (WARNING)
             if 4 in self.active_rules:
                 self._check_rule_4_responsabilita(node)
             if 5 in self.active_rules:
@@ -64,13 +64,13 @@ class EthicRuleEngine:
             if 8 in self.active_rules:
                 self._check_rule_8_revisione_indipendente(node)
 
-            # LIVELLO 3: REGOLE MEDIE (SUGGESTION)
+            # LEVEL 3: MEDIUM RULES (SUGGESTION)
             if 6 in self.active_rules:
                 self._check_rule_6_beneficiari(node)
 
         return self.violations
 
-    # APPLICABILITA' app(r, t): condizioni dell'antecedente di ogni regola, esclusa quella verificata
+    # APPLICABILITY app(r, t): antecedent conditions of each rule, excluding the one being checked
     def _is_applicable(self, r_num: int, node: BpmnNode) -> bool:
         p = node.profile
         tipo = str(getattr(p, "type", "")).strip().lower()
@@ -95,7 +95,7 @@ class EthicRuleEngine:
             ben = ben.split(",")
         return [str(b).strip() for b in (ben or []) if str(b).strip()]
 
-    # RAGGIUNGIBILITA' NEL CONTROL FLOW: segue i flussi di sequenza anche attraverso gateway ed eventi
+    # CONTROL-FLOW REACHABILITY: follows sequence flows even through gateways and events
     def _raggiungibili_da(self, start_id: str) -> set:
         if start_id not in self._reach:
             visitati = set()
@@ -148,7 +148,7 @@ class EthicRuleEngine:
             nodo = self.nodes.get(corrente)
             if not nodo:
                 continue
-            # Se raggiunge un nodo senza archi uscenti (es. end event) senza passare da review_id
+            # If it reaches a node with no outgoing flows (e.g., end event) without passing through review_id
             if not nodo.outgoing_flows:
                 return True
             da_visitare.extend(nodo.outgoing_flows)
@@ -264,7 +264,6 @@ class EthicRuleEngine:
             review_ref = getattr(p, "review_task", None)
             review_node = self._trova_task_revisione(review_ref)
 
-            # 1. Task di revisione mancante o non di tipo funzionale 'review'
             if not review_node or not review_node.profile or str(getattr(review_node.profile, "type", "")).strip().lower() != "review":
                 msg = (
                     "Il task richiede una revisione indipendente, ma manca un task di revisione ('review') valido associato."
@@ -274,7 +273,6 @@ class EthicRuleEngine:
                 self._add_violation(8, "Independent Review Enforcement", RuleLevel.WARNING, node.id, msg)
                 return
 
-            # 2. Stesso ruolo organizzativo tra task originale e task di revisione
             actor_task = self._normalizza(getattr(p, "actor", ""))
             actor_rev = self._normalizza(getattr(review_node.profile, "actor", ""))
             if actor_task and actor_rev and actor_task == actor_rev:
@@ -286,7 +284,6 @@ class EthicRuleEngine:
                 self._add_violation(8, "Independent Review Enforcement", RuleLevel.WARNING, node.id, msg)
                 return
 
-            # 3. Possibile bypass del task di revisione prima della finalizzazione
             if self._puo_bypassare_revisione(node.id, review_node.id):
                 msg = (
                     f"Il task di revisione '{getattr(review_node, 'name', review_node.id)}' può essere saltato/bypassato lungo il control flow prima della finalizzazione."

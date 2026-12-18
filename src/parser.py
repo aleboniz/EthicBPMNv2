@@ -10,7 +10,7 @@ class BpmnParser:
             "bpmn": "http://www.omg.org/spec/BPMN/20100524/MODEL",
             "ethic": "http://ethicbpmn.org/schema/1.0/ethic",
         }
-        self.warnings = []  # annotazioni etiche malformate trovate durante il parsing
+        self.warnings = []  # malformed ethical annotations found during parsing
 
     def parse(self) -> list[BpmnNode]:
         tree = ET.parse(self.file_path)
@@ -19,7 +19,7 @@ class BpmnParser:
 
         org_map = {}
 
-        # 1. Estrazione Pool
+        # 1. Pool extraction
         collaboration = root.find("bpmn:collaboration", self.namespaces)
         pool_process_map = {}
         if collaboration is not None:
@@ -29,7 +29,7 @@ class BpmnParser:
                 if p_id:
                     pool_process_map[p_id] = p_name
 
-        # 2. Estrazione Lane
+        # 2. Lane extraction
         for process in root.findall("bpmn:process", self.namespaces):
             proc_id = process.get("id")
             pool_name = pool_process_map.get(proc_id)
@@ -204,7 +204,7 @@ class BpmnParser:
                 if rev_elem is not None:
                     review_task = (rev_elem.get("taskRef") or rev_elem.get("id") or rev_elem.text or "").strip() or None
 
-            # L'attore (lane/pool) viene assegnato in parse()
+            # The actor (lane/pool) is assigned in parse()
             return TaskProfile(
                 type=parsed_type,
                 criteria_defined=str_to_bool(ethic_tag.get("criteriaSpecified")),

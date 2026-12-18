@@ -10,6 +10,18 @@ Esecuzione dalla directory principale del progetto:
     python -m unittest discover -s tests -t .
 """
 
+"""Unit test suite for validating the EthicBPMN framework.
+
+Verifies the proper functioning and methodological consistency of the core components:
+- Parsing BPMN 2.0 models and extracting ethical annotations (`BpmnParser`).
+- Evaluating the eight ethical rules R1–R8 on atomic tasks and control flow (`EthicRuleEngine`).
+- Computing quantitative process indicators: RVC, ERI, EPS, and STR.
+- Round-trip serialization and preservation of ethical metadata (`BpmnAutoFixer`).
+
+Run from the project root directory:
+    python -m unittest discover -s tests -t .
+"""
+
 import os
 import random
 import tempfile
@@ -20,12 +32,12 @@ from src.parser import BpmnParser
 from src.rule_engine import EthicRuleEngine, RULE_LEVELS, ALL_RULES
 from src.bpmn_fixer import BpmnAutoFixer
 
-# Percorso alla directory contenente i modelli BPMN di riferimento
+# Path to the directory containing the reference BPMN models
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 
 
 def analizza(path: str, lang: str = "ENG"):
-    """Esegue l'intera pipeline di analisi (parsing, regole e metriche) su un file BPMN."""
+    """Runs the full analysis pipeline (parsing, rules, and metrics) on a BPMN file."""
     nodes = BpmnParser(path).parse()
     engine = EthicRuleEngine(nodes)
     violations = engine.run_all_rules(lang=lang)
@@ -46,7 +58,7 @@ def task(
     outgoing=None,
     name: str | None = None,
 ) -> BpmnNode:
-    """Costruisce un nodo BPMN sintetico con profilo etico configurabile per i test unitari."""
+    """Builds a synthetic BPMN node with a configurable ethical profile for unit tests."""
     return BpmnNode(
         id=tid,
         name=name or tid,
@@ -66,16 +78,16 @@ def task(
 
 
 def regole_violate(nodes: list[BpmnNode], **kw) -> list[tuple[str, int]]:
-    """Restituisce l'elenco ordinato delle coppie (id_nodo, numero_regola) violate."""
+    """Returns the sorted list of violated (node_id, rule_number) pairs."""
     eng = EthicRuleEngine(nodes)
     return sorted((v.target_node, v.rule_number) for v in eng.run_all_rules(**kw))
 
 
 class EsempioSezione5(unittest.TestCase):
-    """Test di integrazione sul caso di studio Shift Scheduling (modelli AS-IS P e TO-BE P1/P2)."""
+    """Integration tests on the Shift Scheduling case study (AS-IS P and TO-BE P1/P2 models)."""
 
     def test_processo_originale_P(self):
-        """Verifica che il modello AS-IS (P) rilevi esattamente le violazioni R3, R5 e R6."""
+        """Verifies that the AS-IS model (P) detects exact violations R3, R5, and R6."""
         _, violations, m = analizza(os.path.join(DATA, "shift_scheduling_P.bpmn"))
         trovate = {(v.target_node, v.rule_number, v.level) for v in violations}
         self.assertEqual(
@@ -86,7 +98,7 @@ class EsempioSezione5(unittest.TestCase):
                 ("CSA", 6, RuleLevel.SUGGESTION),
             },
         )
-        # Controllo del conteggio violazioni per severità (Critiche, Alte, Medie) e del peso osservato
+        # Check violation counts by severity (Critical, High, Medium) and observed weight
         self.assertEqual((m["rvc"], m["rvc_c"], m["rvc_h"], m["rvc_m"]), (3, 1, 1, 1))
         self.assertEqual(m["r_obs"], 6)
         self.assertGreater(m["r_max"], 0)
@@ -96,13 +108,13 @@ class EsempioSezione5(unittest.TestCase):
         self.assertEqual(m["str"], 0.14)
 
     def test_attore_e_la_lane(self):
-        """Verifica che il parser associ come attore responsabile il nome della lane BPMN."""
+        """Verifies that the parser assigns the BPMN lane name as the responsible actor."""
         nodes, _, _ = analizza(os.path.join(DATA, "shift_scheduling_P.bpmn"))
         attori = {n.id: n.profile.actor for n in nodes if n.profile}
         self.assertEqual(set(attori.values()), {"Shift Manager"})
 
     def test_redesign_P1_e_P2_non_hanno_violazioni(self):
-        """Verifica che entrambi i modelli reingegnerizzati (P1 e P2) azzerino le violazioni e l'ERI."""
+        """Verifies that both re-engineered models (P1 and P2) eliminate violations and bring ERI to zero."""
         for nome in ("shift_scheduling_P1.bpmn", "shift_scheduling_P2.bpmn"):
             with self.subTest(modello=nome):
                 _, violations, m = analizza(os.path.join(DATA, nome))
@@ -110,7 +122,7 @@ class EsempioSezione5(unittest.TestCase):
                 self.assertEqual((m["eri"], m["eps"], m["str"]), (0.0, 1.0, 0.14))
 
     def test_P2_cambia_la_lane_non_le_etichette(self):
-        """Verifica che il redesign strutturale P2 riassegni la lane del task SLA preservando le annotazioni."""
+        """Verifies that structural redesign P2 reassigns the SLA task lane while preserving annotations."""
         p, _, _ = analizza(os.path.join(DATA, "shift_scheduling_P.bpmn"))
         p2, _, _ = analizza(os.path.join(DATA, "shift_scheduling_P2.bpmn"))
         sla = {n.id: n for n in p}["SLA"]
@@ -123,28 +135,28 @@ class EsempioSezione5(unittest.TestCase):
 
 
 class Regole(unittest.TestCase):
-    """Test unitari sulle condizioni di applicabilità e violazione delle regole R1–R8."""
+    """Unit tests on applicability and violation conditions for rules R1–R8."""
 
     DAE = ["decision", "assignment", "evaluation"]
 
     def test_livelli_coerenti_con_RULE_LEVELS(self):
-        """Assicura che ogni violazione emessa erediti il livello di severità definito in RULE_LEVELS."""
+        """Ensures every emitted violation inherits the severity level defined in RULE_LEVELS."""
         t = task("x", "assignment", actor="A", ben=["A"], principi=[], sensibili=["d"], criteri=False)
         eng = EthicRuleEngine([t])
         for v in eng.run_all_rules():
             self.assertEqual(v.level, RULE_LEVELS[v.rule_number])
 
     def test_R1_privacy_per_ogni_tipo(self):
-        """R1 (Privacy): applicabile a tutti i task che trattano dati sensibili, indipendentemente dal tipo."""
+        """R1 (Privacy): applicable to all tasks processing sensitive data, regardless of type."""
         for tipo in ("decision", "assignment", "evaluation", "execution", "review"):
             with self.subTest(tipo=tipo):
                 self.assertIn(("t", 1), regole_violate([task(tipo=tipo, sensibili=["x"], principi=["equity"])]))
                 self.assertNotIn(("t", 1), regole_violate([task(tipo=tipo, sensibili=["x"], principi=["privacy"])]))
-        # Nessun dato sensibile -> regola non applicabile
+        # No sensitive data -> rule not applicable
         self.assertNotIn(("t", 1), regole_violate([task()]))
 
     def test_R2_fairness(self):
-        """R2 (Fairness): richiede Fairness, Equality o Equity nei task D/A/E con dati sensibili."""
+        """R2 (Fairness): requires Fairness, Equality, or Equity in D/A/E tasks with sensitive data."""
         for tipo in self.DAE:
             with self.subTest(tipo=tipo):
                 self.assertIn(
@@ -156,12 +168,12 @@ class Regole(unittest.TestCase):
                         ("t", 2),
                         regole_violate([task(tipo=tipo, sensibili=["x"], principi=["privacy", f])]),
                     )
-        # Non applicabile ai task di tipo execution o review
+        # Not applicable to execution or review tasks
         for tipo in ("execution", "review"):
             self.assertNotIn(("t", 2), regole_violate([task(tipo=tipo, sensibili=["x"], principi=["privacy"])]))
 
     def test_R3_conflitto_di_interessi_normalizza_i_nomi(self):
-        """R3 (Conflict of Interest): rileva la coincidenza tra attore e beneficiari ignorando spazi, trattini e maiuscole."""
+        """R3 (Conflict of Interest): detects matches between actor and beneficiaries ignoring spaces, hyphens, and case."""
         for variante in ("shift manager", "SHIFT_MANAGER", "Shift-Manager"):
             with self.subTest(variante=variante):
                 t = task(tipo="assignment", actor="ShiftManager", ben=[variante], criteri=True)
@@ -170,14 +182,14 @@ class Regole(unittest.TestCase):
         self.assertNotIn(("t", 3), regole_violate([task(tipo="execution", actor="A", ben=["A"])]))
 
     def test_R4_R5_R6(self):
-        """Verifica le condizioni di attivazione di R4 (Accountability), R5 (Transparency) e R6 (Beneficiaries)."""
+        """Verifies activation conditions for R4 (Accountability), R5 (Transparency), and R6 (Beneficiaries)."""
         for tipo in self.DAE:
             with self.subTest(tipo=tipo):
                 self.assertIn(("t", 4), regole_violate([task(tipo=tipo, actor=None, criteri=True)]))
                 self.assertIn(("t", 5), regole_violate([task(tipo=tipo, criteri=False)]))
         self.assertNotIn(("t", 4), regole_violate([task(tipo="execution", actor=None)]))
 
-        # R6 si applica esclusivamente ai task di Assignment ed Evaluation
+        # R6 applies exclusively to Assignment and Evaluation tasks
         for tipo in ("assignment", "evaluation"):
             with self.subTest(tipo=tipo):
                 self.assertIn(("t", 6), regole_violate([task(tipo=tipo, ben=[], criteri=True)]))
@@ -186,50 +198,50 @@ class Regole(unittest.TestCase):
                 self.assertNotIn(("t", 6), regole_violate([task(tipo=tipo, ben=[])]))
 
     def test_R7_indipendenza_valutazione_cross_task(self):
-        """R7 (Cross-Task Evaluation Independence): segnala se lo stesso ruolo valuta dopo dati sensibili su beneficiari comuni."""
+        """R7 (Cross-Task Evaluation Independence): flags when the same role evaluates after sensitive data on shared beneficiaries."""
         t1 = task("t1", "execution", actor="Analyst", ben=["Alice"], sensibili=["health"], outgoing=["t2"])
         t2 = task("t2", "evaluation", actor="Analyst", ben=["Alice"], principi=["privacy", "equity"], criteri=True)
         self.assertIn(("t2", 7), regole_violate([t1, t2]))
 
-        # Separazione dei ruoli tra trattamento dati e valutazione -> regola soddisfatta
+        # Role separation between data processing and evaluation -> rule satisfied
         t2_ok = task("t2", "evaluation", actor="Reviewer", ben=["Alice"], principi=["privacy", "equity"], criteri=True)
         self.assertNotIn(("t2", 7), regole_violate([t1, t2_ok]))
 
     def test_R8_revisione_indipendente(self):
-        """R8 (Independent Review Enforcement): verifica presenza di task 'review', ruolo distinto e assenza di bypass."""
+        """R8 (Independent Review Enforcement): checks presence of a 'review' task, distinct role, and no bypass."""
         end = task("end", "execution", actor="Sys", type_node="bpmn:endEvent")
 
-        # 1. Mancanza di review_task associato -> violazione R8
+        # 1. Missing associated review_task -> R8 violation
         t_no_rev = task("d1", "decision", actor="Manager", criteri=True, requires_review=True, review_task=None, outgoing=["end"])
         self.assertIn(("d1", 8), regole_violate([t_no_rev, end]))
 
-        # 2. Stesso ruolo tra task e task di review -> violazione R8
+        # 2. Same role for task and review task -> R8 violation
         t_same_role = task("d2", "decision", actor="Manager", criteri=True, requires_review=True, review_task="rev1", outgoing=["rev1"])
         rev_same = task("rev1", "review", actor="Manager", criteri=True, outgoing=["end"])
         self.assertIn(("d2", 8), regole_violate([t_same_role, rev_same, end]))
 
-        # 3. Possibile bypass verso la fine senza passare dal task di review -> violazione R8
+        # 3. Possible bypass to the end without passing through the review task -> R8 violation
         t_bypass = task("d3", "decision", actor="Manager", criteri=True, requires_review=True, review_task="rev2", outgoing=["rev2", "end"])
         rev_ok = task("rev2", "review", actor="Auditor", criteri=True, outgoing=["end"])
         self.assertIn(("d3", 8), regole_violate([t_bypass, rev_ok, end]))
 
-        # 4. Configurazione valida: review di tipo 'review', ruolo diverso e nessun bypass -> soddisfatta
+        # 4. Valid configuration: 'review' task type, different role, and no bypass -> satisfied
         t_valid = task("d4", "decision", actor="Manager", criteri=True, requires_review=True, review_task="rev2", outgoing=["rev2"])
         self.assertNotIn(("d4", 8), regole_violate([t_valid, rev_ok, end]))
 
     def test_regole_indipendenti_piu_violazioni_sullo_stesso_task(self):
-        """Verifica che un singolo task possa accumulare violazioni multiple indipendenti."""
+        """Verifies that a single task can accumulate multiple independent violations."""
         t = task(tipo="assignment", actor="Boss", ben=["Boss"], sensibili=["x"], criteri=False)
         self.assertEqual([r for _, r in regole_violate([t])], [1, 2, 3, 5])
 
     def test_solo_i_task_atomici_sono_analizzati(self):
-        """Esclude dall'analisi etica elementi non-task come gateway ed eventi."""
+        """Excludes non-task elements such as gateways and events from ethical analysis."""
         gw = task("g", "decision", criteri=False, type_node="bpmn:exclusiveGateway")
         ev = task("e", "decision", criteri=False, type_node="bpmn:startEvent")
         self.assertEqual(regole_violate([gw, ev]), [])
 
     def test_active_rules_e_nessun_accumulo(self):
-        """Verifica il filtraggio tramite `active_rules` e l'idempotenza su esecuzioni ripetute."""
+        """Verifies filtering via `active_rules` and idempotency across repeated runs."""
         t = task(tipo="decision", criteri=False)
         eng = EthicRuleEngine([t])
         self.assertEqual(len(eng.run_all_rules()), 1)
@@ -239,7 +251,7 @@ class Regole(unittest.TestCase):
         self.assertEqual(eng.calculate_eps_metrics()["r_max"], 3)
 
     def test_lingua_ita_ed_eng(self):
-        """Verifica la localizzazione dei messaggi di violazione tra italiano e inglese."""
+        """Verifies localization of violation messages between Italian and English."""
         t = task(tipo="decision", criteri=False)
         v_ita = EthicRuleEngine([t]).run_all_rules(lang="ITA")
         v_eng = EthicRuleEngine([t]).run_all_rules(lang="ENG")
@@ -247,10 +259,10 @@ class Regole(unittest.TestCase):
 
 
 class Indicatori(unittest.TestCase):
-    """Test sulle proprietà matematiche degli indicatori ERI, EPS, RVC e STR."""
+    """Tests on mathematical properties of ERI, EPS, RVC, and STR indicators."""
 
     def test_na_quando_nessuna_regola_e_applicabile(self):
-        """Quando nessuna regola è applicabile (R_max = 0), ERI ed EPS devono risultare None (N/A)."""
+        """When no rule is applicable (R_max = 0), ERI and EPS must be None (N/A)."""
         eng = EthicRuleEngine([task("a"), task("b")])
         eng.run_all_rules()
         m = eng.calculate_eps_metrics()
@@ -259,7 +271,7 @@ class Indicatori(unittest.TestCase):
         self.assertEqual(m["str"], 0.0)
 
     def test_nessun_task_str_na(self):
-        """Su un processo privo di task atomici profilati, tutti gli indici normalizzati risultano None."""
+        """On a process with no profiled atomic tasks, all normalized indices are None."""
         eng = EthicRuleEngine([])
         eng.run_all_rules()
         m = eng.calculate_eps_metrics()
@@ -267,10 +279,10 @@ class Indicatori(unittest.TestCase):
 
 
 class ParserEFixer(unittest.TestCase):
-    """Test su serializzazione XML, preservazione dei profili etici e gestione degli avvisi di parsing."""
+    """Tests on XML serialization, preservation of ethical profiles, and parsing warning handling."""
 
     def test_round_trip_con_il_fixer(self):
-        """Verifica che parsing -> esportazione XML -> re-parsing preservi integralmente i profili etici."""
+        """Verifies that parsing -> XML export -> re-parsing fully preserves ethical profiles."""
         origine = os.path.join(DATA, "shift_scheduling_P.bpmn")
         nodi = BpmnParser(origine).parse()
         with tempfile.TemporaryDirectory() as d:
@@ -298,7 +310,7 @@ class ParserEFixer(unittest.TestCase):
         self.assertEqual(firma(nodi), firma(nodi2))
 
     def test_il_fixer_non_modifica_le_etichette(self):
-        """Assicura che il serializzatore non alteri autonomamente i valori del profilo etico esistente."""
+        """Ensures the serializer does not autonomously alter existing ethical profile values."""
         origine = os.path.join(DATA, "shift_scheduling_P.bpmn")
         nodi = BpmnParser(origine).parse()
         prima = {
@@ -316,7 +328,7 @@ class ParserEFixer(unittest.TestCase):
         self.assertEqual(prima, dopo)
 
     def test_annotazioni_malformate_generano_avvisi(self):
-        """Verifica che valori XML non validi o non canonici vengano normalizzati emettendo warning espliciti."""
+        """Verifies that invalid or non-canonical XML values are normalized while emitting explicit warnings."""
         xml = (
             '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" '
             'xmlns:ethic="http://ethicbpmn.org/schema/1.0/ethic"><bpmn:process id="p">'
@@ -337,7 +349,7 @@ class ParserEFixer(unittest.TestCase):
         self.assertEqual((profilo.type, profilo.principles, profilo.criteria_defined), ("execution", ["privacy"], True))
 
     def test_parsing_campi_R8_requiresReview_e_reviewTask(self):
-        """Verifica l'estrazione di requiresReview e reviewTask (sia come attributo sia come sotto-elemento)."""
+        """Verifies extraction of requiresReview and reviewTask (both as an attribute and as a sub-element)."""
         xml = (
             '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" '
             'xmlns:ethic="http://ethicbpmn.org/schema/1.0/ethic"><bpmn:process id="p">'
