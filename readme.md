@@ -118,6 +118,8 @@ The confirmed annotations are stored in `<bpmn:extensionElements>` according to 
 </bpmn:userTask>
 ```
 
+---
+
 ## Validation and Testing
 
 The folder tests/ (and in particular the file tests/test.py) contains a suite of unit tests based on unittest, designed to verify the technical correctness and methodological consistency of the prototype.   
