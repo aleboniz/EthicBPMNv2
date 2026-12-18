@@ -86,8 +86,8 @@ The prototype follows a modular pipeline architecture: the BPMN model is read, t
 1. **Parsing and modelling (`src/parser.py` $\rightarrow$ `src/models.py`):** `BpmnParser` reads the `.bpmn` (XML) file, extracts the process nodes, maps the *lanes* to roles/actors, reads the `<ethic:taskProfile>` annotations (recording any *warnings* for non-canonical values), and instantiates the data models (`BpmnNode`, `TaskProfile`, violations, and severity levels) defined in `src/models.py`.
 2. **Deterministic Verification and Metrics (`src/rule_engine.py`):** `EthicRuleEngine` evaluates rules **R1–R8** on the atomic tasks and the process *control flow*, producing the detected violations and computing the quantitative indicators (`RVC`, `ERI`, `EPS`, `STR`).
 3. **Optional AI Support (`src/ai_assistant.py`, `src/ai_complete.py`):** when enabled, they provide suggestions for ethical annotations, explanations of identified issues, and ideas for process *redesign*, without altering the deterministic rule engine.
-4. **Visualization, Correction, Export, and Reporting (`src/bpmn_visualizer.py`, `src/bpmn_fixer.py`, `src/reporterpdf.py`):**
-   * `src/bpmn_visualizer.py` generates a visual representation of the process, highlighting nodes with identified critical issues.
+4. **Visualization, Correction, Export, and Reporting (`interface/bpmn_visualizer.py`, `src/bpmn_fixer.py`, `src/reporterpdf.py`):**
+   * `interface/bpmn_visualizer.py` generates a visual representation of the process, highlighting nodes with identified critical issues.
    * `BpmnAutoFixer` (`src/bpmn_fixer.py`) serializes the updated model into a new `.bpmn` file, preserving the ethical annotations in `<bpmn:extensionElements>`.
    * `src/reporterpdf.py` generates the audit PDF report, including a summary of the metrics and detected violations.
 5. **User Interface (`app.py`):** orchestrates the entire workflow within the Streamlit web application, managing file upload, *human-in-the-loop* review of ethical profiles, execution of the analysis, visualization of the results, and download of the `.bpmn` and PDF files.
